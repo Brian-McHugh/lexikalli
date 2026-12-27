@@ -1,16 +1,14 @@
 import './styles/main.css';
-import { CATEGORIES, CUSTOM_TEMPLATES, STARTER_CARDS } from './data/starterCards.js';
+import { CATEGORIES, STARTER_CARDS } from './data/starterCards.js';
 import { renderCardVisual } from './visuals/illustrations.js';
 import {
   buildShareUrl,
   clearShareHash,
-  compressImageFile,
   loadAccent,
   loadColorSchemeOverride,
   loadCustomCards,
   loadProgress,
   loadVoiceSettings,
-  parseSyllables,
   readSharedCardsFromHash,
   saveAccent,
   saveColorSchemeOverride,
@@ -36,6 +34,17 @@ import { closeDialogSmoothly, enhanceFormValidation, enhanceModalDialog } from '
 // Application State
 // ============================================================================
 
+const REQUEST_CATEGORY = {
+  id: 'request',
+  label: 'Card Request',
+  shortLabel: 'Request',
+  accent: 'ink',
+};
+
+function getCategoryMeta(categoryId) {
+  return CATEGORIES[categoryId] || REQUEST_CATEGORY;
+}
+
 const state = {
   view: 'explore', // 'explore' | 'quiz'
   filter: 'all',
@@ -48,13 +57,13 @@ const state = {
   speakingCardId: null,
   speakingSide: null, // 'left' | 'right' | null
   audioLoading: false,
-  studioImageData: '',
+  editingCard: null,
   pendingDeleteConfirm: false,
   pendingSharedCards: [],
   quiz: {
     phase: 'setup', // 'setup' | 'active' | 'summary'
     mode: 'mixed', // 'mixed' | 'context' | 'audio'
-    poolFilter: 'all', // 'all' | 'unmastered' | 'spelling' | 'pronunciation' | 'faux-ami'
+    poolFilter: 'all', // 'all' | 'unmastered' | 'spelling' | 'pronunciation' | 'rule-breaker' | 'faux-ami'
     questions: [],
     index: 0,
     score: 0,
@@ -135,6 +144,7 @@ function getFilteredCards() {
     if (!q) return true;
     const haystack = [
       card.title,
+      card.comment,
       card.tagline,
       card.visualRule,
       card.frenchTrap,
@@ -264,11 +274,15 @@ function updateCountsAndProgress() {
 
 function renderCardMarkup(card, idx = 0) {
   const prog = getCardProgress(card.id);
-  const cat = CATEGORIES[card.category] || CATEGORIES.spelling;
+  const cat = getCategoryMeta(card.category);
   const hasPair = Boolean(card.right?.word);
   const isPlayingThis = state.speakingCardId === card.id;
   const leftSpeaking = isPlayingThis && state.speakingSide === 'left';
   const rightSpeaking = isPlayingThis && state.speakingSide === 'right';
+  const leftHasSoundMeta = Boolean(card.left?.phonetic || card.left?.ipa || card.left?.syllables?.length);
+  const rightHasSoundMeta = Boolean(card.right?.phonetic || card.right?.ipa || card.right?.syllables?.length);
+  const ruleCopy = card.comment || card.visualRule || card.tagline || card.left?.hook || '';
+  const showSecondaryTag = !card.isStarter && cat.id !== 'request';
 
   return `
     <div class="card-slot">
@@ -276,7 +290,7 @@ function renderCardMarkup(card, idx = 0) {
         <div class="card-top-bar">
           <div class="card-top-meta">
             <span class="cat-tag cat-${escapeHtml(cat.id)}">${escapeHtml(cat.shortLabel)}</span>
-            ${!card.isStarter ? '<span class="custom-tag">Custom</span>' : ''}
+            ${showSecondaryTag ? `<span class="custom-tag">${card.isRequest ? 'Request' : 'Custom'}</span>` : ''}
           </div>
           <div class="card-top-actions">
             <button
@@ -326,10 +340,16 @@ function renderCardMarkup(card, idx = 0) {
                 <span class="word-display">${renderAnnotatedWord(card.left.annotated, card.left.word)}</span>
                 ${card.left.frenchEquiv ? `<span class="word-fr">${escapeHtml(card.left.frenchEquiv)}</span>` : ''}
               </div>
-              <div class="word-phonetic-line">
-                <span class="phonetic-cue">${escapeHtml(card.left.phonetic || card.left.ipa || '')}</span>
-                ${renderStressSkyline(card.left.syllables)}
-              </div>
+              ${
+                leftHasSoundMeta
+                  ? `
+                <div class="word-phonetic-line">
+                  <span class="phonetic-cue">${escapeHtml(card.left.phonetic || card.left.ipa || '')}</span>
+                  ${renderStressSkyline(card.left.syllables)}
+                </div>
+              `
+                  : ''
+              }
             </div>
 
             ${
@@ -340,17 +360,25 @@ function renderCardMarkup(card, idx = 0) {
                   <span class="word-display">${renderAnnotatedWord(card.right.annotated, card.right.word)}</span>
                   ${card.right.frenchEquiv ? `<span class="word-fr">${escapeHtml(card.right.frenchEquiv)}</span>` : ''}
                 </div>
-                <div class="word-phonetic-line">
-                  <span class="phonetic-cue">${escapeHtml(card.right.phonetic || card.right.ipa || '')}</span>
-                  ${renderStressSkyline(card.right.syllables)}
-                </div>
+                ${
+                  rightHasSoundMeta
+                    ? `
+                  <div class="word-phonetic-line">
+                    <span class="phonetic-cue">${escapeHtml(card.right.phonetic || card.right.ipa || '')}</span>
+                    ${renderStressSkyline(card.right.syllables)}
+                  </div>
+                `
+                    : ''
+                }
               </div>
             `
                 : ''
             }
           </div>
 
-          <p class="card-rule">${escapeHtml(card.visualRule || card.tagline || card.left.hook)}</p>
+          <p class="card-rule ${ruleCopy ? '' : 'is-placeholder'}">
+            ${escapeHtml(ruleCopy || 'Saved request — ready for visual tricks & tips.')}
+          </p>
 
           <div class="card-footer-actions">
             ${
@@ -372,7 +400,7 @@ function renderCardMarkup(card, idx = 0) {
                 : '<span></span>'
             }
             <button type="button" class="open-card-btn" data-action="open-detail" data-id="${escapeHtml(card.id)}">
-              <span>Full Trick</span>
+              <span>${card.isRequest ? 'View / Share' : 'Full Trick'}</span>
               <span aria-hidden="true">→</span>
             </button>
           </div>
@@ -504,7 +532,7 @@ function renderDetailSide(card, sideKey, side) {
         }
       </div>
 
-      <p class="anatomy-hook">${escapeHtml(side.hook || '')}</p>
+      ${side.hook ? `<p class="anatomy-hook">${escapeHtml(side.hook)}</p>` : ''}
       ${side.example ? `<p class="anatomy-example">“${renderExampleSentence(side.example)}”</p>` : ''}
     </div>
   `;
@@ -518,11 +546,12 @@ function openDetailModal(cardId) {
 
   state.activeDetailId = cardId;
   const prog = getCardProgress(card.id);
-  const cat = CATEGORIES[card.category] || CATEGORIES.spelling;
+  const cat = getCategoryMeta(card.category);
   const hasPair = Boolean(card.right?.word);
   const idx = visible.findIndex((c) => c.id === cardId);
   const prevCard = idx > 0 ? visible[idx - 1] : null;
   const nextCard = idx >= 0 && idx < visible.length - 1 ? visible[idx + 1] : null;
+  const showSecondaryTag = !card.isStarter && cat.id !== 'request';
 
   const container = document.getElementById('detail-content');
   container.innerHTML = `
@@ -530,10 +559,10 @@ function openDetailModal(cardId) {
       <div>
         <div class="card-top-meta" style="margin-bottom:0.35rem;">
           <span class="cat-tag cat-${escapeHtml(cat.id)}">${escapeHtml(cat.label)}</span>
-          ${!card.isStarter ? '<span class="custom-tag">Custom Card</span>' : ''}
+          ${showSecondaryTag ? `<span class="custom-tag">${card.isRequest ? 'Request' : 'Custom Card'}</span>` : ''}
         </div>
         <h1 id="detail-title" class="modal-title">${escapeHtml(card.title)}</h1>
-        ${card.tagline ? `<p class="modal-subtitle">${escapeHtml(card.tagline)}</p>` : ''}
+        ${!card.isRequest && card.tagline ? `<p class="modal-subtitle">${escapeHtml(card.tagline)}</p>` : ''}
       </div>
       <button type="button" class="btn btn-ghost icon-only modal-close" data-close-dialog="detail-dialog" aria-label="Close card detail">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
@@ -546,7 +575,9 @@ function openDetailModal(cardId) {
       <div class="detail-artwork">${renderCardVisual(card, { eager: true })}</div>
 
       <div class="detail-compare-bar">
-        <p class="detail-rule-banner">${escapeHtml(card.visualRule || '')}</p>
+        <p class="detail-rule-banner">${escapeHtml(
+          card.isRequest ? 'Quick pronunciation preview & notes' : card.visualRule || ''
+        )}</p>
         ${
           isSpeechSupported(state.voiceSettings)
             ? `
@@ -557,6 +588,17 @@ function openDetailModal(cardId) {
             : ''
         }
       </div>
+
+      ${
+        card.comment
+          ? `
+        <div class="request-note-box">
+          <div class="request-note-label">Notes &amp; Comments</div>
+          <p>${escapeHtml(card.comment)}</p>
+        </div>
+      `
+          : ''
+      }
 
       <div class="detail-sides ${hasPair ? 'has-pair' : ''}">
         ${renderDetailSide(card, 'left', card.left)}
@@ -570,6 +612,16 @@ function openDetailModal(cardId) {
           <div class="french-trap-label">Piège en français · French Watch-Out</div>
           <p>${escapeHtml(card.frenchTrap)}</p>
         </div>
+      `
+          : ''
+      }
+
+      ${
+        card.isRequest
+          ? `
+        <p class="request-next-hint">
+          Saved on this device as a new card request. Tap <strong>Share Link</strong> below (or <strong>Deck → Copy Share Link</strong>) to send it so we can build full visual tricks and photos for it.
+        </p>
       `
           : ''
       }
@@ -604,158 +656,105 @@ function openDetailModal(cardId) {
 }
 
 // ============================================================================
-// Card Studio Modal (Add / Edit Custom Card)
+// Quick Add / Edit Card Request Modal
 // ============================================================================
 
 const studioDialog = document.getElementById('studio-dialog');
 const studioForm = document.getElementById('studio-form');
 const studioValidation = enhanceFormValidation(studioForm);
 
-function populateTemplateSelect() {
-  const sel = document.getElementById('field-template');
-  sel.innerHTML = CUSTOM_TEMPLATES.map(
-    (t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.label)} — ${escapeHtml(t.desc)}</option>`
-  ).join('');
-}
-
 function readDraftCardFromForm() {
   const fd = new FormData(studioForm);
-  const leftAnnotated = String(fd.get('leftAnnotated') || '').trim();
-  const rightAnnotated = String(fd.get('rightAnnotated') || '').trim();
-  const leftWord = stripAnnotations(leftAnnotated);
-  const rightWord = stripAnnotations(rightAnnotated);
-  const leftPhonetic = String(fd.get('leftPhonetic') || '').trim();
-  const rightPhonetic = String(fd.get('rightPhonetic') || '').trim();
-  const leftHook = String(fd.get('leftHook') || '').trim();
-  const rightHook = String(fd.get('rightHook') || '').trim();
+  const rawLeft = String(fd.get('leftWord') || '').trim();
+  const rawRight = String(fd.get('rightWord') || '').trim();
+  const leftWord = stripAnnotations(rawLeft);
+  const rightWord = stripAnnotations(rawRight);
+  const category = String(fd.get('category') || '').trim();
+  const comment = String(fd.get('comment') || '').trim();
+  const existing = state.editingCard;
 
-  const title = rightWord ? `${leftWord || 'Word A'} vs. ${rightWord}` : leftWord || 'New Visual Card';
+  const title = rightWord ? `${leftWord || 'Word 1'} vs. ${rightWord}` : leftWord || 'New Card';
+  const keepRichMeta = Boolean(existing && !existing.isRequest);
 
   return {
+    ...(keepRichMeta ? existing : {}),
     id: String(fd.get('id') || '').trim() || `custom-${Date.now()}`,
-    category: String(fd.get('category') || 'spelling'),
-    illustration: String(fd.get('illustration') || 'twin-letters'),
-    customImage: state.studioImageData || '',
+    category,
+    illustration: keepRichMeta ? existing.illustration : 'request-draft',
     isStarter: false,
+    isRequest: !keepRichMeta,
+    createdAt: existing?.createdAt || new Date().toISOString(),
     title,
-    tagline: String(fd.get('visualRule') || '').trim() || (rightWord ? `${leftWord} vs. ${rightWord}` : leftHook),
-    visualRule:
-      String(fd.get('visualRule') || '').trim() ||
-      (rightWord ? `${leftWord}: ${leftHook}` : leftHook),
-    frenchTrap: String(fd.get('frenchTrap') || '').trim(),
+    comment,
+    tagline: comment || (keepRichMeta ? existing.tagline : ''),
+    visualRule: comment || (keepRichMeta ? existing.visualRule : ''),
+    frenchTrap: keepRichMeta ? existing.frenchTrap || '' : '',
     left: {
+      ...(keepRichMeta ? existing.left : {}),
       word: leftWord,
-      annotated: leftAnnotated || leftWord,
-      phonetic: leftPhonetic,
-      ipa: '',
-      syllables: parseSyllables(leftPhonetic, leftWord),
-      partOfSpeech: String(fd.get('leftPos') || '').trim(),
-      frenchEquiv: String(fd.get('leftFrench') || '').trim(),
-      hook: leftHook,
-      example: String(fd.get('leftExample') || '').trim(),
+      annotated:
+        keepRichMeta && existing.left?.word === leftWord
+          ? existing.left.annotated || leftWord
+          : rawLeft || leftWord,
+      phonetic: keepRichMeta ? existing.left?.phonetic || '' : '',
+      ipa: keepRichMeta ? existing.left?.ipa || '' : '',
+      syllables: keepRichMeta ? existing.left?.syllables || [] : [],
+      partOfSpeech: keepRichMeta ? existing.left?.partOfSpeech || '' : '',
+      frenchEquiv: keepRichMeta ? existing.left?.frenchEquiv || '' : '',
+      hook: keepRichMeta ? existing.left?.hook || '' : '',
+      example: keepRichMeta ? existing.left?.example || '' : '',
     },
     right: rightWord
       ? {
+          ...(keepRichMeta && existing.right ? existing.right : {}),
           word: rightWord,
-          annotated: rightAnnotated || rightWord,
-          phonetic: rightPhonetic,
-          ipa: '',
-          syllables: parseSyllables(rightPhonetic, rightWord),
-          partOfSpeech: String(fd.get('rightPos') || '').trim(),
-          frenchEquiv: String(fd.get('rightFrench') || '').trim(),
-          hook: rightHook,
-          example: String(fd.get('rightExample') || '').trim(),
+          annotated:
+            keepRichMeta && existing.right?.word === rightWord
+              ? existing.right.annotated || rightWord
+              : rawRight || rightWord,
+          phonetic: keepRichMeta ? existing.right?.phonetic || '' : '',
+          ipa: keepRichMeta ? existing.right?.ipa || '' : '',
+          syllables: keepRichMeta ? existing.right?.syllables || [] : [],
+          partOfSpeech: keepRichMeta ? existing.right?.partOfSpeech || '' : '',
+          frenchEquiv: keepRichMeta ? existing.right?.frenchEquiv || '' : '',
+          hook: keepRichMeta ? existing.right?.hook || '' : '',
+          example: keepRichMeta ? existing.right?.example || '' : '',
         }
       : null,
-    quiz: rightWord
-      ? {
-          sentence: `Which word matches: “${leftHook || leftWord}”?`,
-          answer: 'left',
-          hint: String(fd.get('visualRule') || '').trim() || leftHook,
-        }
-      : null,
+    quiz: keepRichMeta && rightWord ? existing.quiz || null : null,
   };
-}
-
-function updateStudioLivePreview() {
-  const preview = document.getElementById('studio-live-preview');
-  const draft = readDraftCardFromForm();
-  preview.innerHTML = renderCardVisual(draft);
 }
 
 function openStudioModal(cardToEdit = null, duplicateMode = false) {
   studioForm.reset();
   studioValidation.resetAll();
   state.pendingDeleteConfirm = false;
+  state.editingCard = cardToEdit ? { ...cardToEdit } : null;
 
   const titleEl = document.getElementById('studio-title');
   const delBtn = document.getElementById('btn-delete-card');
-  const clearImgBtn = document.getElementById('btn-clear-image');
   const saveBtn = document.getElementById('btn-save-card');
 
   if (cardToEdit) {
-    titleEl.textContent = duplicateMode ? 'Customize a Copy' : 'Edit Visual Card';
+    titleEl.textContent = duplicateMode ? 'Duplicate Card' : 'Edit Card';
     saveBtn.textContent = duplicateMode ? 'Save as New Card' : 'Save Changes';
     document.getElementById('field-id').value = duplicateMode ? '' : cardToEdit.id;
-    document.getElementById('field-category').value = cardToEdit.category || 'spelling';
-    const tplExists = CUSTOM_TEMPLATES.some((t) => t.id === cardToEdit.illustration);
-    document.getElementById('field-template').value = tplExists ? cardToEdit.illustration : 'twin-letters';
-
-    document.getElementById('field-left-word').value = cardToEdit.left?.annotated || cardToEdit.left?.word || '';
-    document.getElementById('field-left-phonetic').value = cardToEdit.left?.phonetic || '';
-    document.getElementById('field-left-fr').value = cardToEdit.left?.frenchEquiv || '';
-    document.getElementById('field-left-pos').value = cardToEdit.left?.partOfSpeech || '';
-    document.getElementById('field-left-hook').value = cardToEdit.left?.hook || '';
-    document.getElementById('field-left-example').value = cardToEdit.left?.example || '';
-
-    document.getElementById('field-right-word').value = cardToEdit.right?.annotated || cardToEdit.right?.word || '';
-    document.getElementById('field-right-phonetic').value = cardToEdit.right?.phonetic || '';
-    document.getElementById('field-right-fr').value = cardToEdit.right?.frenchEquiv || '';
-    document.getElementById('field-right-pos').value = cardToEdit.right?.partOfSpeech || '';
-    document.getElementById('field-right-hook').value = cardToEdit.right?.hook || '';
-    document.getElementById('field-right-example').value = cardToEdit.right?.example || '';
-
-    document.getElementById('field-rule').value = cardToEdit.visualRule || '';
-    document.getElementById('field-trap').value = cardToEdit.frenchTrap || '';
-
-    state.studioImageData = cardToEdit.customImage || '';
+    document.getElementById('field-left-word').value = cardToEdit.left?.word || '';
+    document.getElementById('field-right-word').value = cardToEdit.right?.word || '';
+    document.getElementById('field-category').value = CATEGORIES[cardToEdit.category] ? cardToEdit.category : '';
+    document.getElementById('field-comment').value = cardToEdit.comment || cardToEdit.visualRule || '';
     delBtn.hidden = duplicateMode || cardToEdit.isStarter;
     delBtn.textContent = 'Delete Card';
   } else {
-    titleEl.textContent = 'Add a Visual Card';
-    saveBtn.textContent = 'Save to Deck';
+    titleEl.textContent = 'Add a New Card';
+    saveBtn.textContent = 'Save Card';
     document.getElementById('field-id').value = '';
-    state.studioImageData = '';
+    document.getElementById('field-category').value = '';
     delBtn.hidden = true;
   }
 
-  clearImgBtn.hidden = !state.studioImageData;
-  updateStudioLivePreview();
   studioDialog.showModal();
 }
-
-studioForm.addEventListener('input', updateStudioLivePreview);
-studioForm.addEventListener('change', updateStudioLivePreview);
-
-document.getElementById('field-image').addEventListener('change', async (e) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  try {
-    state.studioImageData = await compressImageFile(file);
-    document.getElementById('btn-clear-image').hidden = false;
-    updateStudioLivePreview();
-    showToast('Sketch/photo attached to card!');
-  } catch {
-    showToast('Could not read that image file.');
-  }
-});
-
-document.getElementById('btn-clear-image').addEventListener('click', () => {
-  state.studioImageData = '';
-  document.getElementById('field-image').value = '';
-  document.getElementById('btn-clear-image').hidden = true;
-  updateStudioLivePreview();
-});
 
 document.getElementById('btn-delete-card').addEventListener('click', () => {
   const id = document.getElementById('field-id').value;
@@ -767,10 +766,11 @@ document.getElementById('btn-delete-card').addEventListener('click', () => {
     return;
   }
   state.customCards = state.customCards.filter((c) => c.id !== id);
+  state.editingCard = null;
   saveCustomCards(state.customCards);
   closeDialogSmoothly(studioDialog);
   renderExploreGrid();
-  showToast('Custom card removed.');
+  showToast('Card removed.');
 });
 
 studioForm.addEventListener('submit', (e) => {
@@ -789,10 +789,11 @@ studioForm.addEventListener('submit', (e) => {
   } else {
     state.customCards.unshift(card);
   }
+  state.editingCard = null;
   const ok = saveCustomCards(state.customCards);
   closeDialogSmoothly(studioDialog);
   renderExploreGrid();
-  showToast(ok ? `Saved "${card.title}" to your deck!` : 'Saved for this session (storage full — try a smaller image).');
+  showToast(ok ? `Saved "${card.title}"! Tap Share Link anytime to send requests.` : 'Saved for this session (storage full).');
 });
 
 // ============================================================================
@@ -827,7 +828,13 @@ function renderQuizChoiceContent(card, sideKey, qType, isAnswered) {
 }
 
 function buildQuizQuestions() {
-  const all = getAllCards().filter((c) => c.right?.word);
+  const all = getAllCards().filter((c) => {
+    if (!c.right?.word) return false;
+    if (c.isRequest && !c.quiz) {
+      return state.quiz.mode === 'audio' && !isHeteronymCard(c);
+    }
+    return true;
+  });
   let pool = all.filter((c) => {
     if (state.quiz.poolFilter === 'unmastered') return !getCardProgress(c.id).mastered;
     if (state.quiz.poolFilter === 'all') return true;
@@ -888,8 +895,15 @@ function renderQuizView() {
   const qState = state.quiz;
 
   if (qState.phase === 'setup') {
-    const allCount = getAllCards().filter((c) => c.right?.word).length;
-    const practiceCount = getAllCards().filter((c) => c.right?.word && !getCardProgress(c.id).mastered).length;
+    const eligible = getAllCards().filter((c) => {
+      if (!c.right?.word) return false;
+      if (c.isRequest && !c.quiz) {
+        return qState.mode === 'audio' && !isHeteronymCard(c);
+      }
+      return true;
+    });
+    const allCount = eligible.length;
+    const practiceCount = eligible.filter((c) => !getCardProgress(c.id).mastered).length;
     container.innerHTML = `
       <div class="quiz-setup-card">
         <h1 class="quiz-title">Quick Visual &amp; Ear Practice</h1>
@@ -1654,13 +1668,14 @@ enhanceModalDialog(detailDialog, () => {
   stopSpeaking();
   state.activeDetailId = null;
 });
-enhanceModalDialog(studioDialog);
+enhanceModalDialog(studioDialog, () => {
+  state.editingCard = null;
+});
 enhanceModalDialog(settingsDialog);
 enhanceModalDialog(shareImportDialog, () => {
   clearShareHash();
 });
 
-populateTemplateSelect();
 populateVoiceSelectors();
 syncThemeControls();
 syncAccentControls();

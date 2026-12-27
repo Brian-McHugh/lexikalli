@@ -211,14 +211,14 @@
       <div id="detail-content" class="detail-shell"></div>
     </dialog>
 
-    <!-- DIALOG 2: ADD / EDIT CARD STUDIO -->
-    <dialog id="studio-dialog" class="modal modal-wide" closedby="any" aria-labelledby="studio-title">
+    <!-- DIALOG 2: ADD / EDIT CARD REQUEST -->
+    <dialog id="studio-dialog" class="modal" closedby="any" aria-labelledby="studio-title">
       <div class="modal-header">
         <div>
-          <h1 id="studio-title" class="modal-title">Add a Visual Card</h1>
-          <p class="modal-subtitle">Create a new spelling, pronunciation, or faux-ami trick in seconds.</p>
+          <h1 id="studio-title" class="modal-title">Add a New Card</h1>
+          <p class="modal-subtitle">Jot down tricky words and a quick note — we'll build out full visuals and tricks later.</p>
         </div>
-        <button type="button" class="btn btn-ghost icon-only modal-close" data-close-dialog="studio-dialog" aria-label="Close card studio">
+        <button type="button" class="btn btn-ghost icon-only modal-close" data-close-dialog="studio-dialog" aria-label="Close add card dialog">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
             <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" />
           </svg>
@@ -228,159 +228,60 @@
       <form id="studio-form" class="studio-form" novalidate>
         <input type="hidden" id="field-id" name="id" />
 
-        <!-- Live Visual Preview -->
-        <div class="studio-preview-box" aria-live="polite">
-          <span class="preview-kicker">Live Visual Preview</span>
-          <div id="studio-live-preview" class="studio-live-preview"></div>
-        </div>
-
         <div class="form-grid-2">
           <div class="field">
-            <label for="field-category">Trap Type</label>
-            <select id="field-category" name="category">
-              <option value="spelling">Spelling Trap</option>
-              <option value="pronunciation">Sound &amp; Stress</option>
-              <option value="rule-breaker">Rule-Breaker (breaks phonics rules)</option>
-              <option value="faux-ami">Faux Ami (FR ↔ EN)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="field-template">Visual Artwork Style</label>
-            <select id="field-template" name="illustration"></select>
-          </div>
-        </div>
-
-        <fieldset class="word-fieldset">
-          <legend>Word A (Primary)</legend>
-          <div class="form-grid-2">
-            <div class="field">
-              <label for="field-left-word">Word A <span aria-hidden="true">*</span></label>
-              <span id="left-word-hint" class="field-hint">Tip: wrap tricky letters in [brackets] like l[o]se, or [~p] for silent letters</span>
-              <input
-                type="text"
-                id="field-left-word"
-                name="leftAnnotated"
-                required
-                placeholder="e.g. l[o]se or di[VER]gence"
-                aria-describedby="left-word-hint"
-                data-error="left-word-error"
-                autofocus
-              />
-              <div id="left-word-error" class="error-msg">
-                <span role="img" aria-label="Error">!</span> Please enter the first English word.
-              </div>
-            </div>
-
-            <div class="field">
-              <label for="field-left-phonetic">Sound &amp; Stress Cue</label>
-              <span id="left-phonetic-hint" class="field-hint">UPPERCASE syllables render as tall stress towers (e.g. die-VUR-jəns)</span>
-              <input
-                type="text"
-                id="field-left-phonetic"
-                name="leftPhonetic"
-                placeholder="e.g. LOOZ or die-VUR-jəns"
-                aria-describedby="left-phonetic-hint"
-              />
-            </div>
-
-            <div class="field">
-              <label for="field-left-fr">French Meaning</label>
-              <input type="text" id="field-left-fr" name="leftFrench" placeholder="e.g. perdre" />
-            </div>
-
-            <div class="field">
-              <label for="field-left-pos">Part of Speech</label>
-              <input type="text" id="field-left-pos" name="leftPos" placeholder="e.g. verb, noun, adj." />
-            </div>
-          </div>
-
-          <div class="field">
-            <label for="field-left-hook">Visual Memory Trick for Word A <span aria-hidden="true">*</span></label>
+            <label for="field-left-word">Word 1 <span aria-hidden="true">*</span></label>
             <input
               type="text"
-              id="field-left-hook"
-              name="leftHook"
+              id="field-left-word"
+              name="leftWord"
               required
-              placeholder="e.g. Literally LOST its extra 'o' — buzzes with Z."
-              data-error="left-hook-error"
+              placeholder="e.g. thorough"
+              data-error="left-word-error"
+              autofocus
             />
-            <div id="left-hook-error" class="error-msg">
-              <span role="img" aria-label="Error">!</span> Add a short memory hook so Word A sticks visually.
+            <div id="left-word-error" class="error-msg">
+              <span role="img" aria-label="Error">!</span> Please enter the first word.
             </div>
           </div>
 
           <div class="field">
-            <label for="field-left-example">Example Sentence (optional)</label>
-            <input type="text" id="field-left-example" name="leftExample" placeholder="e.g. Try not to [lose] your keys." />
+            <label for="field-right-word">Word 2</label>
+            <input
+              type="text"
+              id="field-right-word"
+              name="rightWord"
+              placeholder="e.g. through (optional)"
+            />
           </div>
-        </fieldset>
-
-        <fieldset class="word-fieldset">
-          <legend>Word B (Contrast Pair — optional for single-word cards)</legend>
-          <div class="form-grid-2">
-            <div class="field">
-              <label for="field-right-word">Word B</label>
-              <span id="right-word-hint" class="field-hint">Use [brackets] to highlight the contrast letters (e.g. l[oo]se)</span>
-              <input
-                type="text"
-                id="field-right-word"
-                name="rightAnnotated"
-                placeholder="e.g. l[oo]se or di-[VORCE]"
-                aria-describedby="right-word-hint"
-              />
-            </div>
-
-            <div class="field">
-              <label for="field-right-phonetic">Sound &amp; Stress Cue</label>
-              <input type="text" id="field-right-phonetic" name="rightPhonetic" placeholder="e.g. LOOS or dih-VORS" />
-            </div>
-
-            <div class="field">
-              <label for="field-right-fr">French Meaning</label>
-              <input type="text" id="field-right-fr" name="rightFrench" placeholder="e.g. lâche / ample" />
-            </div>
-
-            <div class="field">
-              <label for="field-right-pos">Part of Speech</label>
-              <input type="text" id="field-right-pos" name="rightPos" placeholder="e.g. adjective" />
-            </div>
-          </div>
-
-          <div class="field">
-            <label for="field-right-hook">Visual Memory Trick for Word B</label>
-            <input type="text" id="field-right-hook" name="rightHook" placeholder="e.g. Two roomy 'o' loops with extra slack." />
-          </div>
-
-          <div class="field">
-            <label for="field-right-example">Example Sentence (optional)</label>
-            <input type="text" id="field-right-example" name="rightExample" placeholder="e.g. My shoelace came [loose]." />
-          </div>
-        </fieldset>
-
-        <div class="field">
-          <label for="field-rule">One-Line Visual Rule</label>
-          <input type="text" id="field-rule" name="visualRule" placeholder="e.g. 1 'o' = lost it. 2 'o's = roomy &amp; loose." />
         </div>
 
         <div class="field">
-          <label for="field-trap">French Watch-Out Note (Piège en français — optional)</label>
-          <textarea id="field-trap" name="frenchTrap" rows="2" placeholder="Why does this trip up a French brain?"></textarea>
+          <label for="field-category">Category <span class="label-optional">(optional)</span></label>
+          <select id="field-category" name="category">
+            <option value="">Not sure yet</option>
+            <option value="spelling">Spelling</option>
+            <option value="pronunciation">Pronunciation</option>
+            <option value="rule-breaker">Rule-Breakers</option>
+            <option value="faux-ami">Faux Amis</option>
+          </select>
         </div>
 
         <div class="field">
-          <label for="field-image">Optional Custom Sketch or Photo (from MacBook or iPhone)</label>
-          <span id="image-hint" class="field-hint">Snap a quick doodle or choose an image — auto-compressed to fit locally.</span>
-          <div class="image-upload-row">
-            <input type="file" id="field-image" accept="image/*" aria-describedby="image-hint" />
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-image" hidden>Remove image</button>
-          </div>
+          <label for="field-comment">Comments <span class="label-optional">(optional)</span></label>
+          <textarea
+            id="field-comment"
+            name="comment"
+            rows="3"
+            placeholder="What's tricky about these words? Any pronunciation note, context, or tip idea…"
+          ></textarea>
         </div>
 
         <div class="modal-footer">
           <button type="button" class="btn btn-danger-ghost" id="btn-delete-card" hidden>Delete Card</button>
           <div class="modal-footer-right">
             <button type="button" class="btn btn-secondary" data-close-dialog="studio-dialog">Cancel</button>
-            <button type="submit" class="btn btn-primary" id="btn-save-card">Save to Deck</button>
+            <button type="submit" class="btn btn-primary" id="btn-save-card">Save Card</button>
           </div>
         </div>
       </form>
@@ -470,9 +371,9 @@
         </section>
 
         <section class="settings-group">
-          <h2 class="settings-heading">Share &amp; Sync Between You and Kalli</h2>
+          <h2 class="settings-heading">Share Requests &amp; Sync Deck</h2>
           <p class="settings-note">
-            Custom cards live in your browser right away. Send Kalli a one-tap share link (works via iMessage/WhatsApp!) or export/import JSON anytime.
+            New card requests save right in your browser. Tap below to send a one-tap share link (via iMessage/WhatsApp) or export JSON so we can build full visuals &amp; tricks for them.
           </p>
           <div class="settings-actions">
             <button type="button" class="btn btn-primary" id="btn-share-pack">Copy Share Link for My Cards</button>

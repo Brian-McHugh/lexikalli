@@ -8,7 +8,7 @@ A visual English spelling, pronunciation, and French *faux-ami* pocket notebook 
 - **Photorealistic split-scene photography & stress skylines** — every starter card pairs a custom photorealistic side-by-side diptych with highlighted trap letters (`l[oo]se`, `[di]vergence`), silent-letter strikethroughs (`recei[~p]t`, `q[~ueue]`), and syllable stress towers.
 - **Studio-quality Gemini 3.8 Flash TTS + Browser fallback** — choose **Gemini 3.8 Flash TTS** (or **Flash-Lite TTS**) in **Deck & Preferences** with a Google AI Studio API key (free tier available!) for crystal-clear pronunciation of tricky words like *divergence* (`DIE-vur-jəns`) vs. *divorce* (`DIH-vors`). Generated WAV clips are cached locally in IndexedDB for instant offline replay on MacBook and iPhone, with automatic Browser Web Speech fallback when no key is configured.
 - **Visual & Ear-Check Practice mode** — test spelling context, rule-breakers, and spoken twin recognition, reveal visual hints on demand, and track mastery.
-- **Easy Card Studio & link sharing** — tap **Add Card** to create custom cards (with live SVG templates or a quick sketch/photo from iPhone), share custom cards via a direct URL link, or export/import JSON.
+- **Quick-add Card Requests & link sharing** — tap **Add Card** to jot down two tricky words, an optional category, and a comment in seconds; share requests via a direct URL link or JSON export so new cards can be refined with full visual tricks & photos later.
 - **MacBook & iPhone PWA** — offline-ready service worker, Apple Touch icons, safe-area layout, touch-sized controls, keyboard shortcuts (`/` search, `N` new card, `←`/`→` navigate cards), and automatic light/dark appearance.
 
 ## Run Locally on MacBook
