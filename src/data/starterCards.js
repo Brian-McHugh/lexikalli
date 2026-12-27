@@ -52,7 +52,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'lose vs. loose',
     tagline: 'Loser scored 0 goals (one "o") vs. two roomy "o" loops (loose)',
-    visualRule: 'lOse = the loser scored 0 goals (one "o", /z/ buzz). lOOse = two roomy "o" loops (/s/ hiss).',
+    visualRule: 'lOse → loser scored 0 goals, one "o" (/z/)\nlOOse → two roomy "o" loops (/s/)',
     frenchTrap:
       'Picture a 4–0 soccer scoreboard: the loser had zero goals, representing the single "o" in "lose" (/luːz/, buzzing like a French single "s" between vowels). Add a second roomy "o" for extra slack and it hisses like a snake: "loose" (/luːs/).',
     left: {
@@ -65,7 +65,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'looz', stress: true }],
       partOfSpeech: 'verb',
       frenchEquiv: 'perdre',
-      hook: 'Look at the 4–0 soccer scoreboard: the loser scored 0 goals — representing the single letter "o" in lose!',
+      hook: '4–0 scoreboard — loser scored 0 goals\nThat zero is the one letter "o" in lose',
       example: 'You don\'t want to [lose] a match 4–0 — or [lose] your keys!',
     },
     right: {
@@ -78,7 +78,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'loos', stress: true }],
       partOfSpeech: 'adjective',
       frenchEquiv: 'lâche · ample',
-      hook: 'Two "o"s = two wide loops with extra slack — hisses like a Snake (S).',
+      hook: 'Two "o"s for two wide loops with extra slack\nHisses like a Snake (/s/)',
       example: 'That knit sweater feels comfortably [loose] around the shoulders.',
     },
     quiz: {
@@ -95,7 +95,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'divergence vs. divorce',
     tagline: '"DIVE"-ergence (divers splitting apart) vs. usual "DIH-" (district, did, divorce)',
-    visualRule: 'Most "di-" words use short "DIH-" (district, did, divorce). Exception: divergence starts with "DIVE" — two divers diving & diverting apart!',
+    visualRule: 'Most "di-" words use short "DIH-" (district, did, divorce)\ndivergence starts with "DIVE" — divers diving & diverting apart',
     frenchTrap:
       'In French, every "di-" sounds like "dee". In English, the usual way to pronounce most "di-" words is short "DIH-" — like district, did, and divorce. Remember divergence as the exception: use "DIVE" at the start, picturing two divers diving off a cliff and diverting away from each other!',
     left: {
@@ -116,7 +116,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'noun',
       frenchEquiv: 'divergence · écart',
-      hook: 'Use "DIVE" as your clue at the start! Picture two cliff divers diving & diverting away from each other.',
+      hook: 'Use "DIVE" as the clue at the start\nTwo cliff divers diving & diverting apart',
       example: 'There is a clear [divergence] between the two designs.',
     },
     right: {
@@ -133,7 +133,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'noun · verb',
       frenchEquiv: 'divorce · divorcer',
-      hook: 'Uses the usual "DIH-" sound found in most di- words — like district, did, and divorce!',
+      hook: 'Usual short "DIH-" sound\nSame as district, did, and divorce',
       example: 'The film opens right after their amicable [divorce].',
     },
     quiz: {
@@ -150,7 +150,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'dessert vs. desert',
     tagline: 'The extra "s" stands for extra sweet — because desserts are sweet',
-    visualRule: 'deSSert = extra "s" for extra Sweet. deSert = 1 lone "s" for dry Sand.',
+    visualRule: 'deSSert → extra "s" for extra sweet\ndeSert → one lone "s" for dry sand',
     frenchTrap:
       'Easy visual anchor: desserts are sweet, so "dessert" gets an extra "s" for extra Sweet! Bonus stress check: sweet "dessert" stresses the end (dih-ZURT), while dry "desert" stresses the front (DEZ-urt).',
     left: {
@@ -166,7 +166,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'noun',
       frenchEquiv: 'dessert',
-      hook: 'The extra "s" stands for extra sweet, because desserts are sweet!',
+      hook: 'The extra "s" stands for extra sweet, because desserts are sweet\nStress on the second beat: dih-ZURT',
       example: 'Save room for chocolate-strawberry pastry for [dessert].',
     },
     right: {
@@ -182,7 +182,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'noun',
       frenchEquiv: 'désert',
-      hook: 'Only one single "s" for dry Sand — nothing sweet or extra here.',
+      hook: 'Just one "s" for dry sand\nNothing sweet or extra here',
       example: 'Stars look unbelievably bright over the Mojave [desert].',
     },
     quiz: {
@@ -199,7 +199,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: "there · their · they're",
     tagline: 'Same sound ("THAIR"), three completely different visual clues hidden in the spelling',
-    visualRule: 'tHERE = a place (has HERE). thEIR = belonging (has HEIR). they\'RE = they are (\' replaces "a").',
+    visualRule: 'tHERE → a place (has HERE)\nthEIR → belonging (has HEIR)\nthey\'RE → they are (apostrophe replaces "a")',
     frenchTrap:
       'All three words sound 100% identical (/ðɛər/), which trips up native English speakers too! Never guess by ear — spot the hidden visual clue inside each word: HERE inside there (place), HEIR inside their (owner), and the apostrophe in they\'re hiding the "a" of "they are".',
     left: {
@@ -212,7 +212,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'THAIR', stress: true }],
       partOfSpeech: 'place · adverb',
       frenchEquiv: 'là · là-bas',
-      hook: 'Spot the word HERE right inside tHERE — both point to a place on a map!',
+      hook: 'Spot HERE right inside tHERE\nPoints to a place on a map',
       example: 'Put your coffee mug right over [there] on the table.',
     },
     right: {
@@ -225,7 +225,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'THAIR', stress: true }],
       partOfSpeech: 'possessive',
       frenchEquiv: 'leur · leurs',
-      hook: 'Spot HEIR (and the little person "i") inside thEIR — an heir owns their key and belongings!',
+      hook: 'Spot HEIR and the little person "i" inside thEIR\nAn heir owns their key and belongings',
       example: 'They forgot [their] apartment keys at the café.',
     },
     third: {
@@ -238,7 +238,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'THAIR', stress: true }],
       partOfSpeech: 'contraction',
       frenchEquiv: 'ils / elles sont',
-      hook: 'The apostrophe (\') is a tiny floating pin replacing the missing "a" in "they are"!',
+      hook: 'Apostrophe stands in for the missing "a"\nShort for "they are"',
       example: "[They're] meeting us for espresso at noon.",
     },
     quiz: {
@@ -255,7 +255,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'tough / rough vs. dough',
     tagline: 'Same "-ough" letters, totally different sounds — English broke its own rule!',
-    visualRule: 'tOUGH & rOUGH = hard "-UFF" (like puff). dOUGH = soft "-OH" (like go).',
+    visualRule: 'tOUGH & rOUGH → hard "-UFF" (like puff)\ndOUGH → soft "-OH" (like go)',
     frenchTrap:
       'English "-ough" is the ultimate rule-breaker — the same 4 letters have 6+ sounds! Group them by feel: rugged, gritty things (tough, rough, enough) crunch into "-UFF", while soft, pillowy bread "dough" rounds into "-OH" ("D\'oh!").',
     left: {
@@ -269,7 +269,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'TUFF · RUFF', stress: true }],
       partOfSpeech: 'adjectives',
       frenchEquiv: 'dur · rugueux',
-      hook: 'Hard rock & rugged rope = punchy "-UFF" (rhymes with "stuff" & "enough").',
+      hook: 'Hard rock & rugged rope → punchy "-UFF"\nRhymes with "stuff" and "enough"',
       example: 'The climbing rope stayed strong against the [rough] stone.',
     },
     right: {
@@ -282,7 +282,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'DOH', stress: true }],
       partOfSpeech: 'noun',
       frenchEquiv: 'pâte (à pain / pizza)',
-      hook: 'Soft, pillowy rising bread dough = round, smooth "-OH" (like "go" or "D\'oh!").',
+      hook: 'Soft, pillowy rising bread dough → smooth "-OH"\nRhymes with "go" or "D\'oh"',
       example: 'Let the sourdough [dough] rise in a warm bowl.',
     },
     quiz: {
@@ -299,9 +299,9 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'tear (cry) vs. tear (rip)',
     tagline: 'Identical 4 letters, two opposite pronunciations — zero spelling clue!',
-    visualRule: 'tear (cry) = TEER (tears running into your EAR). tear (rip) = TAIR (like a BEAR ripping a tree).',
+    visualRule: 'tear (cry) → TEER (tears running into your EAR)\ntear (rip) → TAIR (a bear tears things up)',
     frenchTrap:
-      'English loves heteronyms: identical spelling, different sounds by meaning! Anchor "tear" to the picture: crying tears run straight into your EAR ("TEER"), while a fierce BEAR tears apart tree branches ("TAIR").',
+      'English loves heteronyms: identical spelling, different sounds by meaning! Anchor "tear" to the picture: crying tears run straight into your EAR ("TEER"), while a bear tears things up ("TAIR").',
     left: {
       word: 'tear',
       annotated: 't[ear]',
@@ -312,7 +312,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'TEER', stress: true }],
       partOfSpeech: 'noun (crying)',
       frenchEquiv: 'larme',
-      hook: 'Lying back crying, tears run straight down into your EAR → TEER!',
+      hook: 'Lying back crying, tears run straight into your EAR\nPronounced TEER (rhymes with ear)',
       example: 'A single happy [tear] rolled down her cheek.',
     },
     right: {
@@ -325,13 +325,13 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'TAIR', stress: true }],
       partOfSpeech: 'verb (ripping)',
       frenchEquiv: 'déchirer',
-      hook: 'Picture a grizzly BEAR tearing apart tree branches with its claws → fierce, open TAIR (rhymes with "bear")!',
+      hook: 'A bear tears things up\nFierce, open TAIR (rhymes with bear)',
       example: 'Careful not to [tear] the fragile wrapping paper.',
     },
     quiz: {
       sentence: 'How do you pronounce "tear" in "Don\'t tear the ticket"?',
       answer: 'right',
-      hint: 'Ripping = TAIR (rhymes with BEAR ripping tree branches).',
+      hint: 'A bear tears things up → TAIR (rhymes with bear)',
     },
   },
   {
@@ -342,7 +342,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'read (now) vs. read (past)',
     tagline: 'Same spelling for present and past — only the color of the sound changes',
-    visualRule: 'read (today) = REED (like need). read (yesterday) = RED (like a RED stop sign — it\'s over!).',
+    visualRule: 'read (today) → REED (like need)\nread (yesterday) → RED (red stop sign — activity is over)',
     frenchTrap:
       'Instead of adding "-ed" like normal English verbs, "read" keeps the exact same letters and secretly changes its vowel! Think of a RED stop sign: the reading has stopped — it\'s over and in the past ("RED").',
     left: {
@@ -355,7 +355,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'REED', stress: true }],
       partOfSpeech: 'verb (present)',
       frenchEquiv: 'lire (maintenant)',
-      hook: 'Present tense stretches out long: "I need to REED today."',
+      hook: 'Present tense stretches out long\n"I need to REED today"',
       example: 'I love to [read] a few pages with morning coffee.',
     },
     right: {
@@ -368,7 +368,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'RED', stress: true }],
       partOfSpeech: 'verb (past)',
       frenchEquiv: 'lu (hier)',
-      hook: 'Past tense sounds identical to RED — like a RED stop sign showing the activity is over and in the past!',
+      hook: 'Past tense sounds identical to the color RED\nLike a RED stop sign — activity over, in the past',
       example: 'I already [read] that novel on the train yesterday.',
     },
     quiz: {
@@ -385,7 +385,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'choir vs. chore',
     tagline: '"ch" + "-oir" breaks every phonics rule: KWY-ər (like fire) vs. CHOR',
-    visualRule: 'choir = KWY-ər (rhymes with fire!). chore = normal CHOR (like chair).',
+    visualRule: 'choir → KWY-ər (rhymes with fire)\nchore → normal CHOR (like chair)',
     frenchTrap:
       'From Old French "chœur", English kept the fancy spelling "choir" while twisting the sound completely into "KWY-ər" (with a hidden W sound like "quiet" + "fire")! Everyday "chore" follows the normal "ch" rule.',
     left: {
@@ -401,7 +401,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'noun',
       frenchEquiv: 'chorale · chœur',
-      hook: 'Total rule-breaker: sounds like "quiet" + "fire" → KWY-ər (no "ch" sound at all!).',
+      hook: 'Total rule-breaker — zero "ch" sound\nSounds like "quiet" + "fire" → KWY-ər',
       example: 'The cathedral [choir] rehearsed by candlelight.',
     },
     right: {
@@ -414,7 +414,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'CHOR', stress: true }],
       partOfSpeech: 'noun',
       frenchEquiv: 'corvée · tâche ménagère',
-      hook: 'Follows the regular rule: crisp "ch" like "chair" + "or" (rhymes with "more").',
+      hook: 'Follows the normal "ch" rule\nCrisp CH like "chair", rhymes with "more"',
       example: 'Washing dishes is my least favorite evening [chore].',
     },
     quiz: {
@@ -431,7 +431,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'queue vs. cue',
     tagline: '4 silent letters politely waiting in line behind the letter Q!',
-    visualRule: 'Q + 4 silent letters (-ueue) waiting in line = KYOO (identical to pool CUE).',
+    visualRule: 'queue → Q + 4 silent letters (-ueue) waiting in line\ncue → same sound KYOO (pool cue or signal)',
     frenchTrap:
       'Borrowed directly from French "queue"! In English, only the "Q" speaks ("KYOO") — the extra "-ueue" just stand quietly behind it like people waiting in line.',
     left: {
@@ -444,7 +444,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'KYOO', stress: true }],
       partOfSpeech: 'noun · verb',
       frenchEquiv: 'file d\'attente',
-      hook: 'Just say the letter "Q"! The other 4 letters (-ueue) are literally waiting silently in line.',
+      hook: 'Just say the letter "Q"\nThe other 4 letters (-ueue) wait silently in line',
       example: 'There was a cheerful Sunday morning [queue] outside the bakery.',
     },
     right: {
@@ -457,7 +457,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'KYOO', stress: true }],
       partOfSpeech: 'noun · verb',
       frenchEquiv: 'signal · queue de billard',
-      hook: 'Short & direct — a billiard cue or a visual memory cue!',
+      hook: 'Short and direct — pronounced KYOO\nA pool cue or visual memory cue',
       example: 'Each photo gives Kalli an instant visual [cue].',
     },
     quiz: {
@@ -474,7 +474,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'quiet vs. quite',
     tagline: '2 soft beats (qui-ET) vs. 1 crisp beat (quiTE)',
-    visualRule: 'quiET has E inside = 2 gentle beats. quiTE puts E at the end = 1 sharp beat.',
+    visualRule: 'quiET → E inside, 2 gentle beats\nquiTE → E at the end, 1 sharp beat',
     frenchTrap:
       'Because "e" and "t" just swap places, French eyes scan them as identical. Count the beats out loud: "qui-et" (2 syllables, hush) vs. "quite" (1 syllable, rhymes with "bite").',
     left: {
@@ -490,7 +490,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'adjective',
       frenchEquiv: 'calme · silencieux',
-      hook: 'Ends in "ET" — Ear Tips resting in 2 soft syllables.',
+      hook: 'Ends in "ET" — Ear Tips resting\nTwo soft beats: KWY-ut',
       example: 'The library courtyard is wonderfully [quiet] in the morning.',
     },
     right: {
@@ -503,7 +503,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'KWAIT', stress: true }],
       partOfSpeech: 'adverb',
       frenchEquiv: 'assez · tout à fait',
-      hook: 'Final silent "e" snaps it into 1 crisp beat (rhymes with "bite").',
+      hook: 'Final silent "e" snaps it short\nOne crisp beat, rhymes with "bite"',
       example: 'That watercolor sketch is [quite] impressive.',
     },
     quiz: {
@@ -520,7 +520,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'affect vs. effect',
     tagline: 'A = Action (verb pushing) vs. E = End result (fallen domino)',
-    visualRule: 'Affect = Action (verb). Effect = End result (noun).',
+    visualRule: 'Affect → Action (verb)\nEffect → End result (noun)',
     frenchTrap:
       'In French, "affecter" mostly means emotionally moving or assigning, while English "affect" is the everyday verb for "influence". Remember RAVEN: Remember, Affect Verb, Effect Noun.',
     left: {
@@ -536,7 +536,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'verb',
       frenchEquiv: 'influencer · toucher',
-      hook: 'Starts with A = Action! The hand tipping the first domino.',
+      hook: 'Starts with A for Action\nThe hand tipping the first domino',
       example: 'Lack of sleep can really [affect] your memory.',
     },
     right: {
@@ -552,7 +552,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'noun',
       frenchEquiv: 'effet · résultat',
-      hook: 'Starts with E = End result! The dominoes lying flat.',
+      hook: 'Starts with E for End result\nThe dominoes lying flat',
       example: 'Color coding had an immediate [effect] on her recall.',
     },
     quiz: {
@@ -569,7 +569,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'breath vs. breathe',
     tagline: 'Short puff without "e" (noun) vs. long inhale with "e" (verb)',
-    visualRule: 'No "e" = short puff ("breth"). Final "e" = long exhale ("breedh").',
+    visualRule: 'breath (no "e") → short puff ("breth")\nbreathe (final "e") → long exhale ("breedh")',
     frenchTrap:
       'That tiny trailing "e" changes THREE things at once: grammar (noun → verb), vowel length (short /ɛ/ → long /iː/), and soft /θ/ → buzzing /ð/!',
     left: {
@@ -582,7 +582,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'BRETH', stress: true }],
       partOfSpeech: 'noun',
       frenchEquiv: 'souffle · respiration',
-      hook: 'Compact word = one quick puff of air (rhymes with "red" + soft th).',
+      hook: 'Compact noun — one quick puff of air\nRhymes with "red" + soft th',
       example: 'Take a deep [breath] before you start speaking.',
     },
     right: {
@@ -595,7 +595,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'BREEDH', stress: true }],
       partOfSpeech: 'verb',
       frenchEquiv: 'respirer',
-      hook: 'The extra "e" opens the lungs wide — stretch it out like "cheese"!',
+      hook: 'Extra "e" opens the lungs wide\nStretchy verb — rhymes with "cheese" + buzzing th',
       example: 'Open the window so we can [breathe] fresh air.',
     },
     quiz: {
@@ -612,7 +612,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'stationary vs. stationery',
     tagline: '"A" for Anchored still vs. "E" for Envelopes & pens',
-    visualRule: 'stationAry = Anchored at rest. stationEry = Envelopes & pEns.',
+    visualRule: 'stationAry → Anchored at rest\nstationEry → Envelopes & pEns',
     frenchTrap:
       'Both words sound 100% identical! Only that one single vowel near the end separates "immobile" from "papeterie". Picture an Anchor (A) vs. an Envelope (E).',
     left: {
@@ -630,7 +630,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'adjective',
       frenchEquiv: 'immobile · fixe',
-      hook: '"A" = Anchored / At a standstill (doesn\'t move an inch).',
+      hook: '"A" for Anchored / At a standstill\nNot moving an inch',
       example: 'Traffic remained completely [stationary] for twenty minutes.',
     },
     right: {
@@ -648,7 +648,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'noun',
       frenchEquiv: 'papeterie',
-      hook: '"E" = Envelopes, lEtters, and pEns!',
+      hook: '"E" for Envelopes, lEtters, and pEns\nFrench: papeterie',
       example: 'She bought cream notebooks at a Paris [stationery] shop.',
     },
     quiz: {
@@ -665,7 +665,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'live vs. leave',
     tagline: 'Short relaxed dot "lɪv" vs. long smiling track "leev"',
-    visualRule: 'live (verb) = quick tiny house tap. leave = long "ea" train pulling away.',
+    visualRule: 'live (verb) → quick tiny house tap (/ɪ/)\nleave → long "ea" train pulling away (/iː/)',
     frenchTrap:
       'French only has the crisp, smiling /i/ ("vie"), so French speakers often turn "I live here" into "I leave here"! Relax your jaw and shorten "live" into a quick tap — save the wide smile for "leave".',
     left: {
@@ -679,7 +679,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'liv', stress: true }],
       partOfSpeech: 'verb',
       frenchEquiv: 'habiter · vivre',
-      hook: 'One short relaxed "i" — like tapping your finger once on a cozy roof.',
+      hook: 'One short relaxed "i"\nLike tapping a finger once on a cozy roof',
       example: 'My friends [live] just two blocks from the river.',
     },
     right: {
@@ -692,7 +692,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'LEEEV', stress: true }],
       partOfSpeech: 'verb',
       frenchEquiv: 'partir · quitter',
-      hook: 'Two vowels "ea" = long train tracks stretching out as you depart.',
+      hook: 'Two vowels "ea" stretch out like long train tracks\nWide smiling /iː/ as you depart',
       example: 'What time do we need to [leave] for the station?',
     },
     quiz: {
@@ -709,7 +709,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'recipe vs. receipt',
     tagline: '3 bright beats ("RES-uh-pee") vs. silent snipped "P" ("rih-SEET")',
-    visualRule: 'reciPE = SAY the final "-pee" (3 beats!). receiPt = snip off the silent P.',
+    visualRule: 'reciPE → say the final "-pee" (3 beats)\nreceiPt → snip off the silent P',
     frenchTrap:
       'Both come from Old French "recette"! Yet English kept a spoken final "-pee" on "recipe" (never silent like French "-e"), while silencing the "p" in "receipt" completely.',
     left: {
@@ -726,7 +726,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'noun',
       frenchEquiv: 'recette de cuisine',
-      hook: '3 spoken beats like 3 cooking steps — always pronounce the final "-pee"!',
+      hook: '3 spoken beats like 3 cooking steps\nAlways pronounce the final "-pee"',
       example: 'Can you text me your grandmother\'s crêpe [recipe]?',
     },
     right: {
@@ -742,7 +742,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'noun',
       frenchEquiv: 'reçu · ticket de caisse',
-      hook: 'The "p" is snipped clean off — rhymes with "sweet" and "seat".',
+      hook: 'Silent "p" snipped clean off\nRhymes with "sweet" and "seat"',
       example: 'Keep the paper [receipt] in case you need to exchange it.',
     },
     quiz: {
@@ -759,7 +759,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'actually vs. currently',
     tagline: 'Plot twist "en fait" vs. flowing river current "actuellement"',
-    visualRule: 'Actually = "En fait!" (twist/clarify). Currently = river CURRENT = right NOW.',
+    visualRule: 'Actually → "En fait" (twist / clarify)\nCurrently → river CURRENT (right now)',
     frenchTrap:
       'The #1 French faux ami! Saying "I actually live in Lyon" means "En fait, j\'habite à Lyon" (correcting someone), NOT "Actuellement". Whenever you mean "actuellement", ride the river CURRENT → "currently"!',
     left: {
@@ -777,7 +777,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'adverb',
       frenchEquiv: 'en fait · à vrai dire',
-      hook: 'Plot-twist reveal! Use it to clarify or gently surprise someone.',
+      hook: 'Plot-twist reveal — "en fait"\nUsed to clarify or gently surprise',
       example: '[Actually], I grew up in Bordeaux, not Paris.',
     },
     right: {
@@ -794,7 +794,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'adverb',
       frenchEquiv: 'actuellement · en ce moment',
-      hook: 'Picture a flowing river CURRENT moving right NOW in the present.',
+      hook: 'Flowing river CURRENT moving right now\nMatches French "actuellement"',
       example: 'She is [currently] designing a new visual dictionary.',
     },
     quiz: {
@@ -811,7 +811,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'sensible vs. sensitive',
     tagline: 'Practical common SENSE (raisonnable) vs. delicate heart (sensible)',
-    visualRule: 'sensIBLE = practical good sense. sensiTIVE = delicate feelings (FR sensible).',
+    visualRule: 'sensIBLE → practical good sense (raisonnable)\nsensiTIVE → delicate feelings (FR sensible)',
     frenchTrap:
       'Calling a friend "so sensible!" in English praises their practical judgment ("raisonnable"), NOT their emotional warmth ("sensible" in French = "sensitive" in English)!',
     left: {
@@ -828,7 +828,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'adjective',
       frenchEquiv: 'raisonnable · sensé',
-      hook: 'Has common SENSE — practical boots, umbrella, and clear judgment.',
+      hook: 'Common SENSE — practical boots & umbrella\nMatches French "raisonnable"',
       example: 'Bringing an umbrella in April is a very [sensible] choice.',
     },
     right: {
@@ -845,7 +845,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'adjective',
       frenchEquiv: 'sensible · délicat',
-      hook: 'Delicate rose petal with morning dew — feels emotions or light deeply.',
+      hook: 'Delicate rose petal with morning dew\nFeels emotions or light deeply (FR sensible)',
       example: 'My eyes are [sensitive] to bright afternoon glare.',
     },
     quiz: {
@@ -862,7 +862,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'personal vs. personable',
     tagline: 'Private / individual ("personnel") vs. warm, friendly & ABLE to connect ("sympathique")',
-    visualRule: 'personAL = private, belonging to 1 person. personABLE = ABLE to charm & connect warmly!',
+    visualRule: 'personAL → private, belonging to 1 person\npersonABLE → ABLE to charm & connect warmly',
     frenchTrap:
       'Watch out! "Personal" matches French "personnel" (private, individual), so a French brain assumes "personable" means "personnalisable" or "personnel" too. Actually, "personable" describes a warm, likable, charming human ("sympathique / chaleureux") — spot ABLE at the end: ABLE to get along with people!',
     left: {
@@ -879,7 +879,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'adjective',
       frenchEquiv: 'personnel · privé',
-      hook: 'Private and just for you — picture a locked leather journal or a personal question (3 beats).',
+      hook: 'Private and just for you — locked leather journal\n3 beats: PUR-sə-nəl',
       example: 'She keeps a locked notebook for her [personal] thoughts.',
     },
     right: {
@@ -897,7 +897,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'adjective',
       frenchEquiv: 'sympathique · chaleureux',
-      hook: 'Spot ABLE at the end: someone ABLE to make everyone feel welcome — warm, easygoing, and likable (4 beats)!',
+      hook: 'Spot ABLE at the end — ABLE to make everyone feel welcome\nWarm, likable, charming (4 beats)',
       example: 'Our café host was so [personable] that everyone immediately felt at home.',
     },
     quiz: {
@@ -914,7 +914,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'attend vs. assist',
     tagline: 'Be there, in a seat ("assister à") vs. lend a helping hand ("aider")',
-    visualRule: 'ATTEND = be in the ATTENDance (sitting in the audience). ASSIST = help (lend a hand).',
+    visualRule: 'ATTEND → in the ATTENDance (assister à)\nASSIST → lend a helping hand (aider)',
     frenchTrap:
       'Double trap! French "assister à une réunion" means ATTEND a meeting — in English, "assist" only means HELP. And French "attendre" means WAIT, which is "wait", not "attend". So: "J\'ai assisté au concert" = "I attended the concert" ✓ — "I assisted the concert" ✗ (that sounds like you played the cello!).',
     left: {
@@ -930,7 +930,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'verb',
       frenchEquiv: 'assister à · être présent',
-      hook: 'Picture the audience in their seats: they ATTEND the concert — they are simply THERE, counted in the attendance.',
+      hook: 'Audience sitting in their seats\nSimply being there — counted in the attendance',
       example: 'More than two hundred people will [attend] the conference in Lyon.',
     },
     right: {
@@ -946,7 +946,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'verb',
       frenchEquiv: 'aider · prêter main-forte',
-      hook: 'An aSSiSTant lends a helping hand — like taking an elderly man\'s arm on the stairs. aSSiST = Support!',
+      hook: 'An aSSiSTant lends a helping hand\naSSiST = Support (aider)',
       example: 'Could you [assist] my grandfather up the stairs, please?',
     },
     quiz: {
@@ -963,7 +963,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'to · too · two',
     tagline: 'One arrow ("to"), an extra "o" for extra/excess ("too"), and twin "w" for 2 ("two")',
-    visualRule: 'tO = direction. tOO = extra "o" for TOO much / also. tWo = silent W for the number 2.',
+    visualRule: 'tO → direction\ntOO → extra "o" for TOO much / also\ntWo → silent W for the number 2',
     frenchTrap:
       'All three sound identical (/tuː/). Look for the extra visual letter: a lone "o" points straight TO a place; an extra "o" overflows (TOO many suitcases / me TOO); and "two" shares its twin W with "twin" and "twice"!',
     left: {
@@ -976,7 +976,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'TOO', stress: true }],
       partOfSpeech: 'preposition',
       frenchEquiv: 'vers · à',
-      hook: 'Short and simple with 1 "o" — a single arrow pointing TO your destination.',
+      hook: 'Short and simple with 1 "o"\nSingle arrow pointing TO a destination',
       example: 'Let\'s hike up [to] the overlook before sunset.',
     },
     right: {
@@ -989,7 +989,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'TOO', stress: true }],
       partOfSpeech: 'adverb',
       frenchEquiv: 'trop · aussi',
-      hook: 'That extra "o" means EXTRA — TOO many suitcases, or "me TOO"!',
+      hook: 'Extra "o" means EXTRA\nTOO many suitcases, or "me TOO"',
       example: 'Five suitcases is way [too] much for a weekend trip.',
     },
     third: {
@@ -1002,7 +1002,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'TOO', stress: true }],
       partOfSpeech: 'number',
       frenchEquiv: 'deux (2)',
-      hook: 'The silent W is a "double-U" (like TWin & TWice) — picture TWO twin cherries!',
+      hook: 'Silent W is a "double-U" (like TWin & TWice)\nPicture TWO twin cherries',
       example: 'I picked [two] ripe cherries straight off the stem.',
     },
     quiz: {
@@ -1019,7 +1019,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: "your vs. you're",
     tagline: 'Belongs to you (has "our") vs. "you are" (apostrophe hides the "a")',
-    visualRule: 'yOUR = belongs to you (contains OUR). you\'RE = you are (\' replaces "a").',
+    visualRule: 'yOUR → belongs to you (contains OUR)\nyou\'RE → you are (apostrophe replaces "a")',
     frenchTrap:
       'In fast speech both sound identical (/jʊər/ or /jɔːr/). Quick test: try saying "you are" out loud in the sentence! If "you are" works, you NEED the apostrophe (you\'re). If it\'s an object someone owns, use yOUR (no apostrophe).',
     left: {
@@ -1032,7 +1032,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'YOR', stress: true }],
       partOfSpeech: 'possessive',
       frenchEquiv: 'ton · ta · votre',
-      hook: 'Spot OUR inside yOUR — your notebook, your sunglasses, your scarf!',
+      hook: 'Spot OUR right inside yOUR\nYour notebook, your sunglasses, your scarf',
       example: 'Don\'t leave [your] leather notebook on the café table.',
     },
     right: {
@@ -1045,7 +1045,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'YOR', stress: true }],
       partOfSpeech: 'contraction',
       frenchEquiv: 'tu es · vous êtes',
-      hook: 'The apostrophe (\') stands in for the missing "a" in "you are" — You\'re awesome!',
+      hook: 'Apostrophe stands in for the missing "a"\nShort for "you are"',
       example: "[You're] getting so fast at spotting these spelling traps.",
     },
     quiz: {
@@ -1062,7 +1062,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: "its vs. it's",
     tagline: 'The backwards apostrophe trap: NO apostrophe for ownership, apostrophe ONLY for "it is"',
-    visualRule: 'ITS (no \') = belonging, just like HIS & HERS. IT\'S (with \') = IT IS / IT HAS.',
+    visualRule: 'ITS (no apostrophe) → belonging, like HIS & HERS\nIT\'S (with apostrophe) → IT IS / IT HAS',
     frenchTrap:
       'English normally uses \'s for possession ("Kalli\'s phone"), so almost everyone mistakenly puts an apostrophe in "its"! Remember the pronoun rule: his, hers, ours, yours, and ITS never take an apostrophe. Only use IT\'S when "it is" (or "it has") fits.',
     left: {
@@ -1075,7 +1075,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'ITS', stress: true }],
       partOfSpeech: 'possessive',
       frenchEquiv: 'son · sa · ses',
-      hook: 'No apostrophe — just like his & hers! The puppy loves ITS favorite bone.',
+      hook: 'No apostrophe — just like his & hers\nThe puppy loves ITS favorite bone',
       example: 'The golden retriever wagged [its] tail and guarded [its] bone.',
     },
     right: {
@@ -1088,7 +1088,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'ITS', stress: true }],
       partOfSpeech: 'contraction',
       frenchEquiv: "c'est · il fait",
-      hook: 'The apostrophe replaces the "i" in "it is" — grab an umbrella, IT\'S raining!',
+      hook: 'Apostrophe replaces the "i" in "it is"\nGrab an umbrella — IT\'S raining',
       example: "[It's] starting to drizzle, so open the yellow umbrella.",
     },
     quiz: {
@@ -1105,7 +1105,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'peace vs. piece',
     tagline: 'EA-sy calm ("peace") vs. a slice of PIE hidden right inside "piece"',
-    visualRule: 'pEAce = calm & EAsy (paix). PIEce = starts with PIE — a slice of pie!',
+    visualRule: 'pEAce → calm & EAsy (paix)\nPIEce → starts with PIE (slice of pie)',
     frenchTrap:
       'French uses completely different words ("paix" vs. "morceau"), yet in English both sound 100% identical (/piːs/). One instant visual shortcut solves it forever: PIE is spelled right inside PIEce!',
     left: {
@@ -1118,7 +1118,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'PEES', stress: true }],
       partOfSpeech: 'noun',
       frenchEquiv: 'paix · calme',
-      hook: 'Think of a white dove gliding over calm water — EA for EAsy, quiet pEAce.',
+      hook: 'White dove gliding over calm water\nEA for EAsy, quiet pEAce',
       example: 'The quiet mountain lake felt full of morning [peace].',
     },
     right: {
@@ -1131,7 +1131,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'PEES', stress: true }],
       partOfSpeech: 'noun',
       frenchEquiv: 'morceau · part',
-      hook: 'You literally eat a PIEce of PIE — the word PIE sits right at the front!',
+      hook: 'A PIEce of PIE\nThe word PIE sits right at the front',
       example: 'Would you like another [piece] of warm berry pie?',
     },
     quiz: {
@@ -1148,7 +1148,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'metal vs. medal',
     tagline: 'Why Americans say them identically — the famous "flap T/D" sound!',
-    visualRule: 'meTal = hard sTeel (T). meDal = golD awarD (D). In US speech, both tap into "MEH-dəl"!',
+    visualRule: 'meTal → hard sTeel (T)\nmeDal → golD awarD (D)',
     frenchTrap:
       'Welcome to American English "alveolar flapping"! Between vowels in US English, middle T and D both soften into the exact same fast tongue-tap (/ɾ/), making metal/medal, latter/ladder, and petal/pedal sound like homophones! Anchor the spelling visually: hard sTeel = meTal, golD awarD = meDal.',
     left: {
@@ -1164,7 +1164,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'noun',
       frenchEquiv: 'métal',
-      hook: 'Picture hard sTeel gears, bolts, and Tools — meTal has a strong T!',
+      hook: 'Hard sTeel gears, bolts, and Tools\nmeTal has a strong T',
       example: 'These heavy gears are machined from solid [metal].',
     },
     right: {
@@ -1180,7 +1180,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'noun',
       frenchEquiv: 'médaille',
-      hook: 'A golD awarD ("médaille") earned for winning — meDal has a D!',
+      hook: 'A golD awarD ("médaille") for winning\nmeDal has a D',
       example: 'She won a shining gold [medal] at the championships.',
     },
     quiz: {
@@ -1197,7 +1197,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'complement vs. compliment',
     tagline: '"E" = complEte each other (puzzle pieces) vs. "I" = "I like your style!"',
-    visualRule: 'complEment = complEtes a pair. complIment = "I" give warm praise!',
+    visualRule: 'complEment → complEtes a pair\ncomplIment → "I" give warm praise',
     frenchTrap:
       'Just like French "complément" (E) vs. "compliment" (I)! In English both sound nearly identical (/ˈkɑːm.plə.mənt/), so watch that middle vowel: E for complEting two halves together, I for saying "I admire that!"',
     left: {
@@ -1214,7 +1214,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'verb · noun',
       frenchEquiv: 'compléter · complément',
-      hook: 'Two wooden puzzle pieces lock together to complEte each other — E for complEte!',
+      hook: 'Two puzzle pieces locking together\nE for complEte',
       example: 'Her bright scarf really [complements] that navy jacket.',
     },
     right: {
@@ -1231,7 +1231,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'noun · verb',
       frenchEquiv: 'compliment · féliciter',
-      hook: '"I" give you flowers and kind words — "I love your smile!" uses I.',
+      hook: '"I" give flowers and kind words\n"I love your style" uses I',
       example: 'Thank you — that was the sweetest [compliment] all week!',
     },
     quiz: {
@@ -1248,7 +1248,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'principle vs. principal',
     tagline: 'Ends in "LE" like ruLE vs. ends in "PAL" like your school PAL',
-    visualRule: 'principLE = a moral ruLE. princiPAL = your school PAL (or main/chief).',
+    visualRule: 'principLE → a moral ruLE\nprinciPAL → your school PAL (or main/chief)',
     frenchTrap:
       'In French, "principe" never has an L at the end, while "principal" does — in English both end in the exact same /pəl/ sound! Lock the last letters: ruLE → principLE; friendly school PAL → princiPAL.',
     left: {
@@ -1265,7 +1265,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'noun',
       frenchEquiv: 'principe · règle',
-      hook: 'Balanced brass scales stand for a guiding ruLE — both ruLE and principLE end in LE!',
+      hook: 'Balanced brass scales for a guiding ruLE\nBoth ruLE and principLE end in LE',
       example: 'Honesty is a core [principle] she never compromises.',
     },
     right: {
@@ -1282,7 +1282,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'noun · adjective',
       frenchEquiv: 'directeur · principal',
-      hook: 'Picture a friendly school leader holding an apple: "The princiPAL is your PAL!" (Also means main: principal).',
+      hook: 'Friendly school leader holding an apple\n"The princiPAL is your PAL" (also means main)',
       example: 'The school [principal] greeted every student on the front steps.',
     },
     quiz: {
@@ -1299,7 +1299,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'brake vs. break',
     tagline: 'French "Arrête!" starts with A (brAke) vs. "We brEAk brEAd to EAt a mEAl" (all EA!)',
-    visualRule: 'br==a==ke = ==A==rrête (French for stop!). br==ea==k: "We br==ea==k br==ea==d to ==ea==t a m==ea==l."',
+    visualRule: 'br==a==ke → ==A==rrête (stop in French, starts with ==A==)\nbr==ea==k → "We br==ea==k br==ea==d to ==ea==t a m==ea==l"',
     frenchTrap:
       'Identical /breɪk/ sound — and notice "break" is ALSO an English vowel rule-breaker ("ea" says /eɪ/ instead of /iː/). For br==a==ke, remember stop in French is "==A==rrête!" — it starts with ==A==. For br==ea==k, picture hands breaking bread: "We br==ea==k br==ea==d to ==ea==t a m==ea==l" — every key word uses ==ea==!',
     left: {
@@ -1312,7 +1312,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'BRAYK', stress: true }],
       partOfSpeech: 'noun · verb',
       frenchEquiv: 'frein · freiner (arrête !)',
-      hook: 'Stop in French is "==A==rrête!" — it starts with ==A==, just like the single ==A== in br==a==ke.',
+      hook: 'Stop in French is ==A==rrête — starts with ==A==\nOne clean ==a== in br==a==ke',
       example: 'Squeeze the front [brake] gently going down the hill.',
     },
     right: {
@@ -1325,7 +1325,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'BRAYK', stress: true }],
       partOfSpeech: 'verb · noun',
       frenchEquiv: 'casser · rompre · pause',
-      hook: '“We br==ea==k br==ea==d to ==ea==t a m==ea==l” — all four words share the same ==ea== combo!',
+      hook: 'We br==ea==k br==ea==d to ==ea==t a m==ea==l\nAll four words share the ==ea== combo',
       example: 'We [br==ea==k] br==ea==d to ==ea==t a m==ea==l.',
     },
     quiz: {
@@ -1342,7 +1342,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'weather vs. whether',
     tagline: '"EA" = hEAt, sEAsons & sky vs. "WH-" = WHich path will you choose?',
-    visualRule: 'wEAther = sky & sEAsons (EA). WHether = WHich choice? (has two H\'s like WHich).',
+    visualRule: 'wEAther → sky & sEAsons (EA)\nWHether → WHich choice (starts with WH-)',
     frenchTrap:
       'In modern US English, the "h" in "whether" is usually silent, making both words sound identical (/ˈweð.ər/). Look for the visual trigger: EA for hEAt & sEA sky in wEAther; WH- question starter in WHether ("WHich way?").',
     left: {
@@ -1358,7 +1358,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'noun',
       frenchEquiv: 'météo · temps',
-      hook: 'Picture sunbeams and rain clouds over the sEA — EA for hEAt & sEAsons!',
+      hook: 'Sunbeams and rain clouds over the sEA\nEA for hEAt & sEAsons',
       example: 'The coastal [weather] shifted from rain to sunshine in minutes.',
     },
     right: {
@@ -1374,7 +1374,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'conjunction',
       frenchEquiv: 'si · que… ou',
-      hook: 'Starts with WH- just like WHich — picture two trail arrows forcing a choice!',
+      hook: 'Starts with WH- just like WHich\nTwo trail arrows forcing a choice',
       example: 'I can\'t decide [whether] to take the left trail or the right.',
     },
     quiz: {
@@ -1391,7 +1391,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'flour vs. flower',
     tagline: 'Same origin, same sound ("FLOU-ər") — "OUR" to pOUR into baking vs. "OW" to grOW!',
-    visualRule: 'flOUR = pOUR into a baking bowl. flOWer = grOWs petals in a sunny garden.',
+    visualRule: 'flOUR → pOUR into a baking bowl\nflOWer → grOWs petals in a sunny garden',
     frenchTrap:
       'Fun history: "flour" and "flower" used to be the exact same word ("la fleur de farine" — the finest part of the wheat)! Today they still sound identical (/ˈflaʊ.ər/), so anchor the middle letters: pOUR flOUR vs. grOW a flOWer.',
     left: {
@@ -1407,7 +1407,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'noun',
       frenchEquiv: 'farine',
-      hook: 'You pOUR flOUR into a mixing bowl — both end in OUR!',
+      hook: 'You pOUR flOUR into a mixing bowl\nBoth end in OUR',
       example: 'Dust the wooden counter with [flour] before rolling the dough.',
     },
     right: {
@@ -1423,7 +1423,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'noun',
       frenchEquiv: 'fleur',
-      hook: 'A bright sunflower grOWs toward the sun — OW sits right inside grOW & flOWer!',
+      hook: 'A sunflower grOWs toward the sun\nOW sits inside grOW & flOWer',
       example: 'Every morning the [flower] in the garden opened toward the sun.',
     },
     quiz: {
@@ -1440,7 +1440,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'waist vs. waste',
     tagline: 'A slim "i" belted in the middle ("waist") vs. an "E" for Empty trash bin ("waste")',
-    visualRule: 'waIst = slim "i" in the middle of your body. wastE = Empty bin / throw away.',
+    visualRule: 'waIst → slim "i" in the middle of your body\nwastE → Empty bin / throw away',
     frenchTrap:
       'Both pronounce identically (/weɪst/). Look at the shape of the extra vowel: the skinny vertical letter "i" stands right in the narrow middle of waIst, while final "E" means Empty trash or throw away (wastE).',
     left: {
@@ -1453,7 +1453,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'WAYST', stress: true }],
       partOfSpeech: 'noun',
       frenchEquiv: 'taille (du corps)',
-      hook: 'The tall, slim letter "i" sits right in the middle — picture a tailor\'s tape around a belted waIst!',
+      hook: 'Slim vertical letter "i" right in the middle\nTailor\'s tape around a belted waIst',
       example: 'She tied the linen belt neatly around her [waist].',
     },
     right: {
@@ -1466,7 +1466,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'WAYST', stress: true }],
       partOfSpeech: 'verb · noun',
       frenchEquiv: 'gaspiller · déchets',
-      hook: 'Final E = Empty bin! Crumpled paper tossed away goes in the wastEbasket.',
+      hook: 'Final E for Empty bin\nCrumpled paper tossed in a wastEbasket',
       example: 'Don\'t [waste] good paper when you can reuse the back.',
     },
     quiz: {
@@ -1483,7 +1483,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'advice vs. advise',
     tagline: 'A piece of advICE is like a piece of ICE — just a thing ("un conseil") vs. what WISE people do ("conseiller")',
-    visualRule: 'A piece of advICE is like a piece of ICE — just a thing (noun, /s/). advISE rhymes with WISE = verb (/z/).',
+    visualRule: 'A piece of advICE is like a piece of ICE — just a thing (/s/)\nadvISE rhymes with WISE — the action verb (/z/)',
     frenchTrap:
       'Watch out! French uses one root for both ("conseil" / "conseiller"), but English changes ONE letter AND the sound. Never say "an advise" or "I advice you". And remember: a piece of advice is like a piece of ice — just an uncountable thing! Say "some advice" or "a piece of advice", never "an advice" or "advices".',
     left: {
@@ -1499,7 +1499,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'noun (uncountable)',
       frenchEquiv: 'un conseil · des conseils',
-      hook: 'A piece of advICE is like a piece of ICE — just a thing! Same spelling, same hissing /s/ ending.',
+      hook: 'A piece of advICE is like a piece of ICE — just a thing\nSame spelling, same hissing /s/ ending',
       example: 'My grandmother gave me some great [advice] before my interview.',
     },
     right: {
@@ -1515,7 +1515,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'verb',
       frenchEquiv: 'conseiller',
-      hook: 'WISE people adVISE — they rhyme and both buzz with a /z/ like a bee. It\'s an action, so it\'s the verb!',
+      hook: 'WISE people adVISE — rhymes with wise (/z/)\nAn action, so it\'s the verb',
       example: 'I [advise] you to book the train early in summer.',
     },
     quiz: {
@@ -1532,7 +1532,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'island & aisle — the fake S',
     tagline: 'Both start with an "EYE" sound and hide an S that nobody pronounces',
-    visualRule: 'i(s)land = EYE-lənd. ai(s)le = EYEL. The S is a silent stowaway — it was never really invited!',
+    visualRule: 'i(s)land → EYE-lənd (silent S)\nai(s)le → EYEL, like "I\'ll" (silent S)',
     frenchTrap:
       'Fun fact for a French brain: Old French wrote "isle" — your circumflex in "île" is the hat left behind when the S disappeared! English kept the S on paper but stopped saying it. Then scholars wrongly stuck an S into "island" (Old English "iland") and "aisle" (from French "ele"/"aile") to look more Latin. So: write the S, but say "EYE-land" and "EYEL" — exactly like "I\'ll".',
     left: {
@@ -1548,7 +1548,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'noun',
       frenchEquiv: 'une île',
-      hook: 'An island IS LAND in the sea — but the S is asleep on the beach. Say "EYE-land", like spotting it with your EYE!',
+      hook: 'IS LAND in the sea — S asleep on the beach\nSay "EYE-land", like spotting it with your EYE',
       example: 'Corsica is a beautiful [island] in the Mediterranean.',
     },
     right: {
@@ -1561,7 +1561,7 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'EYEL', stress: true }],
       partOfSpeech: 'noun',
       frenchEquiv: 'allée · couloir (avion, église)',
-      hook: 'Walking down the aisle, the bride says "I\'ll!" — aisle sounds exactly like I\'ll. The S stays silent out of respect.',
+      hook: 'Walking down the aisle, the bride says "I\'ll"\nSounds identical to I\'ll — silent S',
       example: 'The bride walked slowly down the [aisle] covered in rose petals.',
     },
     quiz: {

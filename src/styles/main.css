@@ -1352,9 +1352,16 @@ svg {
 
 .card-rule {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 0.89rem;
   color: var(--ink-muted);
-  line-height: 1.45;
+  line-height: 1.38;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.phrase-line {
+  display: block;
 }
 
 .card-footer-actions {
@@ -1600,9 +1607,13 @@ dialog.modal[open]:where(:not([data-closing])) {
 .detail-rule-banner {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: 1.08rem;
+  font-size: 1.04rem;
   font-weight: 600;
   color: var(--ink);
+  line-height: 1.38;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
 }
 
 .detail-sides {
@@ -1752,8 +1763,12 @@ dialog.modal[open]:where(:not([data-closing])) {
 
 .anatomy-hook {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: 0.91rem;
   color: var(--ink);
+  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
 .anatomy-example {

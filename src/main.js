@@ -125,6 +125,15 @@ function renderInlineHighlights(str = '') {
   return escapeHtml(str).replace(/==([^=]+)==/g, '<mark class="hl-mark">$1</mark>');
 }
 
+function renderPhraseLines(str = '') {
+  const lines = String(str || '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (!lines.length) return '';
+  return lines.map((line) => `<span class="phrase-line">${renderInlineHighlights(line)}</span>`).join('');
+}
+
 function renderExampleSentence(example = '') {
   const escaped = escapeHtml(example);
   return escaped
@@ -532,7 +541,7 @@ function renderCardMarkup(card, idx = 0) {
           </div>
 
           <p class="card-rule ${ruleCopy ? '' : 'is-placeholder'}">
-            ${renderInlineHighlights(ruleCopy || 'Saved request — ready for visual tricks & tips.')}
+            ${renderPhraseLines(ruleCopy || 'Saved request — ready for visual tricks & tips')}
           </p>
 
           <div class="card-footer-actions">
@@ -646,7 +655,7 @@ function renderLoneCardMarkup(entry, idx = 0) {
           </div>
 
           <p class="card-rule side-${sideKey} ${hookCopy ? '' : 'is-placeholder'}">
-            ${renderInlineHighlights(hookCopy || 'Saved request — ready for visual tricks & tips.')}
+            ${renderPhraseLines(hookCopy || 'Saved request — ready for visual tricks & tips')}
           </p>
 
           <div class="card-footer-actions">
@@ -826,7 +835,7 @@ function renderDetailSide(card, sideKey, side) {
         }
       </div>
 
-      ${side.hook ? `<p class="anatomy-hook">${renderInlineHighlights(side.hook)}</p>` : ''}
+      ${side.hook ? `<p class="anatomy-hook">${renderPhraseLines(side.hook)}</p>` : ''}
       ${side.example ? `<p class="anatomy-example">“${renderExampleSentence(side.example)}”</p>` : ''}
     </div>
   `;
@@ -871,7 +880,7 @@ function openDetailModal(cardId) {
       <div class="detail-artwork">${renderCardVisual(card, { eager: true })}</div>
 
       <div class="detail-compare-bar">
-        <p class="detail-rule-banner">${renderInlineHighlights(
+        <p class="detail-rule-banner">${renderPhraseLines(
           card.isRequest ? 'Quick pronunciation preview & notes' : card.visualRule || ''
         )}</p>
         ${
@@ -1385,7 +1394,7 @@ function renderLoneQuizView() {
               <div class="share-import-item" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem;">
                 <div>
                   <strong>${escapeHtml(entry.displayTitle)}</strong>
-                  <span>${renderInlineHighlights(entry.side.hook || entry.card.visualRule || '')}</span>
+                  <span>${renderInlineHighlights((entry.side.hook || entry.card.visualRule || '').replace(/\n+/g, ' · '))}</span>
                 </div>
                 <button type="button" class="btn btn-secondary btn-sm" data-action="open-lone-detail" data-lone-id="${escapeHtml(entry.loneId)}">Review</button>
               </div>
@@ -1573,7 +1582,7 @@ function renderQuizView() {
               <div class="share-import-item" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem;">
                 <div>
                   <strong>${escapeHtml(card.title)}</strong>
-                  <span>${renderInlineHighlights(card.visualRule)}</span>
+                  <span>${renderInlineHighlights((card.visualRule || '').replace(/\n+/g, ' · '))}</span>
                 </div>
                 <button type="button" class="btn btn-secondary btn-sm" data-action="open-detail" data-id="${escapeHtml(card.id)}">Review</button>
               </div>
@@ -1671,7 +1680,7 @@ function renderQuizView() {
             }
           </div>
           <div>${renderCardVisual(card, { eager: true })}</div>
-          <p class="card-rule" style="color:var(--ink);"><strong>Rule:</strong> ${renderInlineHighlights(card.visualRule)}</p>
+          <div class="card-rule" style="color:var(--ink);"><strong class="phrase-line">Rule</strong>${renderPhraseLines(card.visualRule)}</div>
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
             <button type="button" class="btn btn-ghost btn-sm" data-action="detail-toggle-mastered" data-id="${escapeHtml(card.id)}">
               ${getCardProgress(card.id).mastered ? '✓ Mastered' : 'Mark as Mastered'}
@@ -1903,7 +1912,7 @@ function checkIncomingSharedCards() {
       (c) => `
       <div class="share-import-item">
         <strong>${escapeHtml(c.title)}</strong>
-        <span>${renderInlineHighlights(c.visualRule || c.left?.hook || '')}</span>
+        <span>${renderInlineHighlights((c.visualRule || c.left?.hook || '').replace(/\n+/g, ' · '))}</span>
       </div>
     `
     )
