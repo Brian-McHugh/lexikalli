@@ -342,9 +342,9 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'read (now) vs. read (past)',
     tagline: 'Same spelling for present and past — only the color of the sound changes',
-    visualRule: 'read (today) = REED (like need). read (yesterday) = RED (like a red book!).',
+    visualRule: 'read (today) = REED (like need). read (yesterday) = RED (like a RED stop sign — it\'s over!).',
     frenchTrap:
-      'Instead of adding "-ed" like normal English verbs, "read" keeps the exact same letters and secretly changes its vowel! Picture the color RED for a book you already finished yesterday.',
+      'Instead of adding "-ed" like normal English verbs, "read" keeps the exact same letters and secretly changes its vowel! Think of a RED stop sign: the reading has stopped — it\'s over and in the past ("RED").',
     left: {
       word: 'read',
       annotated: 'r[ea]d',
@@ -363,18 +363,18 @@ export const STARTER_CARDS = [
       annotated: 'r[ea]d',
       phonetic: 'RED',
       ipa: '/rɛd/',
-      photoCaption: 'Past = RED (like the color)',
+      photoCaption: 'Past = RED (stopped / over)',
       speechCue: 'past tense verb read yesterday, pronounced RED (/rɛd/), identical to the color red',
       syllables: [{ text: 'RED', stress: true }],
       partOfSpeech: 'verb (past)',
       frenchEquiv: 'lu (hier)',
-      hook: 'Past tense sounds identical to the color RED — picture a finished red book!',
+      hook: 'Past tense sounds identical to RED — like a RED stop sign showing the activity is over and in the past!',
       example: 'I already [read] that novel on the train yesterday.',
     },
     quiz: {
       sentence: 'How is "read" pronounced in "Yesterday I read the entire chapter"?',
       answer: 'right',
-      hint: 'Picture a closed crimson-RED book you already finished.',
+      hint: 'Think of a RED stop sign — the reading stopped, so it\'s in the past ("RED")!',
     },
   },
   {
