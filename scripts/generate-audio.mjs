@@ -167,11 +167,12 @@ async function generateWithResilience(activeModels, word, style) {
 async function main() {
   await fs.mkdir(AUDIO_DIR, { recursive: true });
   const manifestPath = path.join(AUDIO_DIR, 'manifest.json');
-  const manifest = { model: primaryModel, voice, accent, clips: {} };
+  const manifest = { model: primaryModel, voice, accent, clips: {}, versions: {} };
   try {
     const existing = JSON.parse(await fs.readFile(manifestPath, 'utf8'));
     if (existing?.clips && existing.voice === voice && existing.accent === accent) {
       manifest.clips = existing.clips;
+      manifest.versions = existing.versions && typeof existing.versions === 'object' ? existing.versions : {};
     }
   } catch {}
 
@@ -189,6 +190,30 @@ async function main() {
     }
   }
 
+  // First pass: immediately prune any stale cached clips whose speechVersion bumped
+  // so an outdated mispronounced clip is never deployed even if daily quota is full.
+  let pruned = 0;
+  for (const { card, sideKey, side, slow } of jobs) {
+    const speedKey = slow ? 'slow' : 'normal';
+    const clipKey = `${card.id}:${sideKey}:${speedKey}:${accent}`;
+    const expectedVersion = side.speechVersion || 1;
+    const versionSuffix = expectedVersion > 1 ? `-v${expectedVersion}` : '';
+    const expectedFilename = `${card.id}-${sideKey}-${speedKey}-${accent.toLowerCase()}${versionSuffix}.wav`;
+    const cachedFilename = manifest.clips[clipKey];
+    const cachedVersion = manifest.versions[clipKey] || 1;
+
+    if (cachedFilename && (cachedFilename !== expectedFilename || cachedVersion !== expectedVersion)) {
+      delete manifest.clips[clipKey];
+      delete manifest.versions[clipKey];
+      await fs.unlink(path.join(AUDIO_DIR, cachedFilename)).catch(() => {});
+      pruned += 1;
+      console.log(`Pruned outdated clip ${clipKey} (${cachedFilename} -> expects v${expectedVersion})`);
+    }
+  }
+  if (pruned > 0) {
+    await fs.writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+  }
+
   let activeModels = [primaryModel, fallbackModel];
   let generated = 0;
   let skipped = 0;
@@ -201,10 +226,12 @@ async function main() {
     const { card, sideKey, side, slow } = jobs[i];
     const speedKey = slow ? 'slow' : 'normal';
     const clipKey = `${card.id}:${sideKey}:${speedKey}:${accent}`;
-    const filename = `${card.id}-${sideKey}-${speedKey}-${accent.toLowerCase()}.wav`;
+    const clipVersion = side.speechVersion || 1;
+    const versionSuffix = clipVersion > 1 ? `-v${clipVersion}` : '';
+    const filename = `${card.id}-${sideKey}-${speedKey}-${accent.toLowerCase()}${versionSuffix}.wav`;
     const filePath = path.join(AUDIO_DIR, filename);
 
-    if (manifest.clips[clipKey]) {
+    if (manifest.clips[clipKey] === filename && (manifest.versions[clipKey] || 1) === clipVersion) {
       try {
         await fs.access(filePath);
         skipped += 1;
@@ -212,6 +239,7 @@ async function main() {
       } catch {}
     }
 
+    const spokenText = side.geminiSpeechText || side.word;
     const style = buildStylePrompt({
       accent,
       slow,
@@ -219,16 +247,20 @@ async function main() {
       phonetic: side.phonetic || '',
       ipa: side.ipa || '',
       partOfSpeech: side.partOfSpeech || '',
+      hasIpaText: Boolean(side.geminiSpeechText && side.geminiSpeechText.includes('/')),
     });
 
-    process.stdout.write(`[${i + 1}/${jobs.length}] Generating "${side.word}" (${speedKey})… `);
+    process.stdout.write(
+      `[${i + 1}/${jobs.length}] Generating "${side.word}"${spokenText !== side.word ? ` (${spokenText})` : ''} (${speedKey})… `
+    );
     try {
-      const { wav, model } = await generateWithResilience(activeModels, side.word, style);
+      const { wav, model } = await generateWithResilience(activeModels, spokenText, style);
       if (model !== activeModels[0]) {
         activeModels = [model];
       }
       await fs.writeFile(filePath, wav);
       manifest.clips[clipKey] = filename;
+      manifest.versions[clipKey] = clipVersion;
       await fs.writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
       generated += 1;
       console.log(`ok via ${model} (${(wav.length / 1024).toFixed(1)} KB)`);

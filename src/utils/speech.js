@@ -140,11 +140,23 @@ export function stopSpeaking() {
  * pronunciations (like "divergence" vs. "divorce") are directed without ever
  * being read aloud as part of the transcript.
  */
-export function buildStylePrompt({ accent = 'en-US', slow = false, speechCue = '', phonetic = '', ipa = '', partOfSpeech = '' }) {
+export function buildStylePrompt({
+  accent = 'en-US',
+  slow = false,
+  speechCue = '',
+  phonetic = '',
+  ipa = '',
+  partOfSpeech = '',
+  hasIpaText = false,
+}) {
   const region = accent === 'en-GB' ? 'clear British English (Received Pronunciation)' : 'clear General American English';
   const pace = slow
-    ? 'slow, carefully articulated pronunciation for a language learner, clearly enunciating every syllable'
+    ? 'slow, carefully articulated pronunciation for a language learner'
     : 'natural, studio-clear pronunciation tutor voice with crisp diction';
+
+  if (hasIpaText) {
+    return `${region}; ${pace}`;
+  }
 
   const parts = [region, pace];
   if (speechCue) {
@@ -288,6 +300,7 @@ async function fetchGeminiWav({ word, style, apiKey, model, voice, signal }) {
 async function resolveAudioBuffer(item, { slow, accent, voiceSettings, signal }) {
   const word = typeof item === 'string' ? item : item?.word || '';
   const speedKey = slow ? 'slow' : 'normal';
+  const expectedVersion = (typeof item === 'object' && item?.speechVersion) || 1;
 
   // 1. Check bundled pre-generated Gemini starter audio if available
   const manifest = await loadBundledManifest();
@@ -296,12 +309,20 @@ async function resolveAudioBuffer(item, { slow, accent, voiceSettings, signal })
   const normalClipId = item?.cardId && item?.side ? `${item.cardId}:${item.side}:normal:${accent}` : null;
   const normalFallbackId = item?.cardId && item?.side ? `${item.cardId}:${item.side}:normal` : null;
 
+  const isClipFresh = (clipId) => {
+    if (!clipId || !manifest?.clips?.[clipId]) return false;
+    const storedVersion = manifest?.versions?.[clipId] || 1;
+    return storedVersion >= expectedVersion;
+  };
+
   const exactPath =
-    (exactClipId && manifest?.clips?.[exactClipId]) ||
-    (exactFallbackId && manifest?.clips?.[exactFallbackId]);
+    (isClipFresh(exactClipId) && manifest.clips[exactClipId]) ||
+    (isClipFresh(exactFallbackId) && manifest.clips[exactFallbackId]) ||
+    null;
   const normalPath =
-    (normalClipId && manifest?.clips?.[normalClipId]) ||
-    (normalFallbackId && manifest?.clips?.[normalFallbackId]);
+    (isClipFresh(normalClipId) && manifest.clips[normalClipId]) ||
+    (isClipFresh(normalFallbackId) && manifest.clips[normalFallbackId]) ||
+    null;
 
   const wantsCustomGemini = voiceSettings?.engine === 'gemini' && Boolean(voiceSettings?.apiKey);
   const usingDefaultVoice =
@@ -327,6 +348,7 @@ async function resolveAudioBuffer(item, { slow, accent, voiceSettings, signal })
   // 2. Check if live Gemini TTS is active
   if (!wantsCustomGemini) return null;
 
+  const geminiText = (typeof item === 'object' && item?.geminiSpeechText) || word;
   const style = buildStylePrompt({
     accent,
     slow,
@@ -334,14 +356,15 @@ async function resolveAudioBuffer(item, { slow, accent, voiceSettings, signal })
     phonetic: item?.phonetic || '',
     ipa: item?.ipa || '',
     partOfSpeech: item?.partOfSpeech || '',
+    hasIpaText: Boolean(typeof item === 'object' && item?.geminiSpeechText && item.geminiSpeechText.includes('/')),
   });
-  const cacheKey = `${voiceSettings.model}|${voiceSettings.voice}|${accent}|${speedKey}|${word.toLowerCase()}|${style}`;
+  const cacheKey = `${voiceSettings.model}|${voiceSettings.voice}|${accent}|${speedKey}|v${expectedVersion}|${geminiText.toLowerCase()}|${style}`;
 
   const cached = await getCachedAudio(cacheKey);
   if (cached) return { buffer: cached, playbackRate: 1 };
 
   const wavBuffer = await fetchGeminiWav({
-    word,
+    word: geminiText,
     style,
     apiKey: voiceSettings.apiKey,
     model: voiceSettings.model,
@@ -524,7 +547,8 @@ export function speakWord(
       if (buffer) {
         await playWavClip(buffer, seq);
       } else {
-        await speakWithBrowser(word, { rate, accent, seq });
+        const browserWord = (typeof item === 'object' && item?.browserSpeechText) || word;
+        await speakWithBrowser(browserWord, { rate, accent, seq });
       }
     } catch (err) {
       if (err?.name !== 'AbortError') {
@@ -599,7 +623,8 @@ export function compareWords(
       if (bufA) {
         await playWavClip(bufA, seq);
       } else {
-        await speakWithBrowser(wordA, { rate, accent, seq });
+        const browserWordA = (typeof itemA === 'object' && itemA?.browserSpeechText) || wordA;
+        await speakWithBrowser(browserWordA, { rate, accent, seq });
       }
 
       if (!wordB || seq !== playSeq) return;
@@ -619,7 +644,8 @@ export function compareWords(
       if (bufB) {
         await playWavClip(bufB, seq);
       } else {
-        await speakWithBrowser(wordB, { rate, accent, seq });
+        const browserWordB = (typeof itemB === 'object' && itemB?.browserSpeechText) || wordB;
+        await speakWithBrowser(browserWordB, { rate, accent, seq });
       }
     } catch (err) {
       if (err?.name !== 'AbortError') {
