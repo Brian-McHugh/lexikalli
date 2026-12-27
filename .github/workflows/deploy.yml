@@ -30,23 +30,31 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
-      - name: Restore cached Gemini starter audio
+      - name: Check Gemini secret availability
+        id: gemini_check
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -n "$GEMINI_API_KEY" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Restore and save Gemini starter audio cache
+        if: steps.gemini_check.outputs.enabled == 'true'
         uses: actions/cache@v4
         with:
           path: public/audio
-          key: lexikalli-audio-v1-${{ hashFiles('src/data/starterCards.js', 'scripts/generate-audio.mjs') }}
+          key: lexikalli-audio-v1-${{ hashFiles('src/data/starterCards.js', 'scripts/generate-audio.mjs') }}-${{ github.run_id }}
           restore-keys: |
+            lexikalli-audio-v1-${{ hashFiles('src/data/starterCards.js', 'scripts/generate-audio.mjs') }}-
             lexikalli-audio-v1-
-      - name: Pre-generate Gemini 3.8 starter audio (when GEMINI_API_KEY secret is set)
+      - name: Pre-generate Gemini 3.8 starter audio
+        if: steps.gemini_check.outputs.enabled == 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_SOFT_FAIL: '1'
-        run: |
-          if [ -n "$GEMINI_API_KEY" ]; then
-            npm run generate-audio
-          else
-            echo "GEMINI_API_KEY secret not set; skipping starter audio pre-generation."
-          fi
+        run: npm run generate-audio
       - name: Build
         run: npm run build
       - name: Setup Pages
