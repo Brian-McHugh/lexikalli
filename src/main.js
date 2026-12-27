@@ -126,6 +126,7 @@ function getFilteredCards() {
     const prog = getCardProgress(card.id);
     if (state.filter === 'spelling' && card.category !== 'spelling') return false;
     if (state.filter === 'pronunciation' && card.category !== 'pronunciation') return false;
+    if (state.filter === 'rule-breaker' && card.category !== 'rule-breaker') return false;
     if (state.filter === 'faux-ami' && card.category !== 'faux-ami') return false;
     if (state.filter === 'starred' && !prog.starred) return false;
     if (state.filter === 'unmastered' && prog.mastered) return false;
@@ -248,6 +249,7 @@ function updateCountsAndProgress() {
     all: total,
     spelling: all.filter((c) => c.category === 'spelling').length,
     pronunciation: all.filter((c) => c.category === 'pronunciation').length,
+    'rule-breaker': all.filter((c) => c.category === 'rule-breaker').length,
     'faux-ami': all.filter((c) => c.category === 'faux-ami').length,
     starred: all.filter((c) => getCardProgress(c.id).starred).length,
     unmastered: all.filter((c) => !getCardProgress(c.id).mastered).length,
@@ -260,7 +262,7 @@ function updateCountsAndProgress() {
   });
 }
 
-function renderCardMarkup(card) {
+function renderCardMarkup(card, idx = 0) {
   const prog = getCardProgress(card.id);
   const cat = CATEGORIES[card.category] || CATEGORIES.spelling;
   const hasPair = Boolean(card.right?.word);
@@ -314,7 +316,7 @@ function renderCardMarkup(card) {
           data-id="${escapeHtml(card.id)}"
           aria-label="Open visual breakdown for ${escapeHtml(card.title)}"
         >
-          ${renderCardVisual(card)}
+          ${renderCardVisual(card, { eager: idx < 4 })}
         </button>
 
         <div class="card-body">
@@ -393,7 +395,7 @@ function renderExploreGrid() {
   }
 
   empty.hidden = true;
-  grid.innerHTML = cards.map(renderCardMarkup).join('');
+  grid.innerHTML = cards.map((card, idx) => renderCardMarkup(card, idx)).join('');
 }
 
 function updateSpeakingVisuals() {
@@ -541,7 +543,7 @@ function openDetailModal(cardId) {
     </div>
 
     <div class="detail-body">
-      <div class="detail-artwork">${renderCardVisual(card)}</div>
+      <div class="detail-artwork">${renderCardVisual(card, { eager: true })}</div>
 
       <div class="detail-compare-bar">
         <p class="detail-rule-banner">${escapeHtml(card.visualRule || '')}</p>
@@ -797,6 +799,33 @@ studioForm.addEventListener('submit', (e) => {
 // Practice / Quiz Engine
 // ============================================================================
 
+function isHomophoneCard(card) {
+  const lp = (card.left?.phonetic || '').trim().toLowerCase();
+  const rp = (card.right?.phonetic || '').trim().toLowerCase();
+  return Boolean(lp && rp && lp === rp);
+}
+
+function isHeteronymCard(card) {
+  const lw = (card.left?.word || '').trim().toLowerCase();
+  const rw = (card.right?.word || '').trim().toLowerCase();
+  return Boolean(lw && rw && lw === rw);
+}
+
+function renderQuizChoiceContent(card, sideKey, qType, isAnswered) {
+  const side = card[sideKey];
+  const mainLabel = isAnswered
+    ? renderAnnotatedWord(side.annotated, side.word)
+    : escapeHtml(side.word);
+
+  if (!isHeteronymCard(card)) return mainLabel;
+
+  const subText =
+    qType === 'audio'
+      ? [side.partOfSpeech, side.frenchEquiv].filter(Boolean).join(' · ')
+      : side.phonetic || side.partOfSpeech || '';
+  return `<span>${mainLabel}</span>${subText ? `<span class="quiz-choice-sub">${escapeHtml(subText)}</span>` : ''}`;
+}
+
 function buildQuizQuestions() {
   const all = getAllCards().filter((c) => c.right?.word);
   let pool = all.filter((c) => {
@@ -805,6 +834,10 @@ function buildQuizQuestions() {
     return c.category === state.quiz.poolFilter;
   });
   if (!pool.length) pool = all;
+  if (state.quiz.mode === 'audio') {
+    const audioEligible = pool.filter((c) => !isHomophoneCard(c));
+    if (audioEligible.length) pool = audioEligible;
+  }
 
   // Shuffle deterministically-free Fisher-Yates
   const shuffled = [...pool];
@@ -819,7 +852,9 @@ function buildQuizQuestions() {
     if (type === 'mixed') {
       type = isSpeechSupported(state.voiceSettings) && (card.category === 'pronunciation' || i % 2 === 1) ? 'audio' : 'context';
     }
-    if (type === 'audio' && !isSpeechSupported(state.voiceSettings)) type = 'context';
+    if (type === 'audio' && (!isSpeechSupported(state.voiceSettings) || isHomophoneCard(card))) {
+      type = 'context';
+    }
 
     if (type === 'audio') {
       const targetSide = Math.random() < 0.5 ? 'left' : 'right';
@@ -882,6 +917,7 @@ function renderQuizView() {
             <option value="unmastered" ${qState.poolFilter === 'unmastered' ? 'selected' : ''}>Needs practice (${practiceCount})</option>
             <option value="spelling" ${qState.poolFilter === 'spelling' ? 'selected' : ''}>Spelling Traps only</option>
             <option value="pronunciation" ${qState.poolFilter === 'pronunciation' ? 'selected' : ''}>Sound &amp; Stress only</option>
+            <option value="rule-breaker" ${qState.poolFilter === 'rule-breaker' ? 'selected' : ''}>Rule-Breakers only</option>
             <option value="faux-ami" ${qState.poolFilter === 'faux-ami' ? 'selected' : ''}>Faux Amis only</option>
           </select>
         </div>
@@ -976,10 +1012,10 @@ function renderQuizView() {
 
       <div class="quiz-choices">
         <button type="button" class="quiz-choice-btn ${choiceClass('left')}" data-quiz-choice="left" ${isAnswered ? 'disabled' : ''}>
-          ${isAnswered ? renderAnnotatedWord(card.left.annotated, card.left.word) : escapeHtml(card.left.word)}
+          ${renderQuizChoiceContent(card, 'left', q.type, isAnswered)}
         </button>
         <button type="button" class="quiz-choice-btn ${choiceClass('right')}" data-quiz-choice="right" ${isAnswered ? 'disabled' : ''}>
-          ${isAnswered ? renderAnnotatedWord(card.right.annotated, card.right.word) : escapeHtml(card.right.word)}
+          ${renderQuizChoiceContent(card, 'right', q.type, isAnswered)}
         </button>
       </div>
 
@@ -995,14 +1031,14 @@ function renderQuizView() {
           ? `
         <div class="quiz-feedback">
           <div class="quiz-feedback-head ${isCorrect ? 'ok' : 'nope'}">
-            <span>${isCorrect ? 'Spot on!' : `Close — the right pick is "${escapeHtml(card[q.answer].word)}"`}</span>
+            <span>${isCorrect ? 'Spot on!' : `Close — the right pick is "${escapeHtml(card[q.answer].word)}"${isHeteronymCard(card) && card[q.answer].phonetic ? ` (${escapeHtml(card[q.answer].phonetic)})` : ''}`}</span>
             ${
               isSpeechSupported(state.voiceSettings)
                 ? `<button type="button" class="speak-btn" data-action="compare-audio" data-id="${escapeHtml(card.id)}">▶ Hear Both</button>`
                 : ''
             }
           </div>
-          <div>${renderCardVisual(card)}</div>
+          <div>${renderCardVisual(card, { eager: true })}</div>
           <p class="card-rule" style="color:var(--ink);"><strong>Rule:</strong> ${escapeHtml(card.visualRule)}</p>
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
             <button type="button" class="btn btn-ghost btn-sm" data-action="detail-toggle-mastered" data-id="${escapeHtml(card.id)}">
@@ -1072,13 +1108,19 @@ function syncVoicePill() {
   if (!pill || !label) return;
   const vs = state.voiceSettings;
   const geminiActive = vs.engine === 'gemini' && Boolean(vs.apiKey);
-  const hasBundled = getBundledClipCount() > 0;
-  pill.classList.toggle('is-gemini', geminiActive || hasBundled);
+  const bundled = getBundledClipCount();
+  const totalStarterClips = STARTER_CARDS.reduce(
+    (sum, c) => sum + (c.left?.word ? 1 : 0) + (c.right?.word ? 1 : 0),
+    0
+  );
+  pill.classList.toggle('is-gemini', geminiActive || bundled > 0);
 
   if (geminiActive) {
     label.textContent = `Voice: Gemini 3.8 · ${vs.voice}`;
-  } else if (hasBundled) {
+  } else if (bundled >= totalStarterClips) {
     label.textContent = 'Voice: Gemini Studio Starter';
+  } else if (bundled > 0) {
+    label.textContent = `Voice: Gemini Studio (${bundled} clips)`;
   } else {
     label.textContent = 'Voice: Browser · Use Gemini AI';
   }
@@ -1096,6 +1138,7 @@ function syncVoiceControls() {
   const keyInput = document.getElementById('field-gemini-key');
   const clearBtn = document.getElementById('btn-clear-gemini-key');
   const keyStatus = document.getElementById('gemini-key-status');
+  const bundled = getBundledClipCount();
   if (keyInput && document.activeElement !== keyInput) {
     keyInput.value = vs.apiKey;
   }
@@ -1104,6 +1147,9 @@ function syncVoiceControls() {
     if (vs.apiKey) {
       const tail = vs.apiKey.length > 6 ? `…${vs.apiKey.slice(-4)}` : 'saved';
       keyStatus.textContent = `✓ AI Studio key saved locally (${tail})`;
+      keyStatus.classList.remove('is-missing');
+    } else if (bundled > 0) {
+      keyStatus.textContent = `✓ ${bundled} bundled Gemini Studio clips ready — add a personal key only for custom cards or extra voices.`;
       keyStatus.classList.remove('is-missing');
     } else {
       keyStatus.textContent = 'Add your AI Studio API key to activate Gemini 3.8 Flash TTS.';
@@ -1185,7 +1231,7 @@ document.getElementById('btn-clear-audio-cache').addEventListener('click', async
 document.getElementById('btn-test-voice').addEventListener('click', () => {
   const testCard = getAllCards().find((c) => c.id === 'divergence-divorce') || STARTER_CARDS[1];
   const btn = document.getElementById('btn-test-voice');
-  if (state.voiceSettings.engine === 'gemini' && !state.voiceSettings.apiKey) {
+  if (state.voiceSettings.engine === 'gemini' && !state.voiceSettings.apiKey && getBundledClipCount() === 0) {
     showToast('Paste and save your AI Studio API key above to test Gemini 3.8 voice.');
     document.getElementById('field-gemini-key')?.focus();
     return;

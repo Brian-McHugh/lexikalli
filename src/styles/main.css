@@ -841,6 +841,11 @@ svg {
   color: var(--sage);
 }
 
+.cat-rule-breaker {
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
 .custom-tag {
   font-size: 0.7rem;
   font-weight: 700;
@@ -902,6 +907,80 @@ svg {
   color: inherit;
 }
 
+.photo-diptych {
+  position: relative;
+  margin: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  aspect-ratio: 16 / 9;
+}
+
+.mnemonic-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) {
+  .card-visual-trigger:hover .mnemonic-photo {
+    transform: scale(1.025);
+  }
+}
+
+.photo-captions {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 0.5rem;
+  padding: 1.5rem 0.5rem 0.48rem;
+  background: linear-gradient(to top, rgb(16 14 12 / 0.72) 0%, rgb(16 14 12 / 0.28) 58%, transparent 100%);
+  pointer-events: none;
+}
+
+.photo-cap {
+  justify-self: center;
+  max-inline-size: 100%;
+  padding: 0.22rem 0.58rem;
+  border-radius: var(--radius-pill);
+  background: rgb(22 20 18 / 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgb(255 255 255 / 0.18);
+  color: #faf6f0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: break-word;
+}
+
+.photo-cap.cap-left {
+  border-left: 3px solid #84aef8;
+}
+
+.photo-cap.cap-right {
+  border-left: 3px solid #f0866e;
+}
+
+@container (max-width: 350px) {
+  .photo-captions {
+    gap: 0.35rem;
+    padding: 1.2rem 0.38rem 0.38rem;
+  }
+
+  .photo-cap {
+    padding: 0.18rem 0.46rem;
+    font-size: 0.66rem;
+  }
+}
+
 .mnemonic-svg {
   width: 100%;
   height: auto;
@@ -910,7 +989,7 @@ svg {
 
 .mnemonic-custom-img {
   width: 100%;
-  aspect-ratio: 420 / 170;
+  aspect-ratio: 16 / 9;
   object-fit: cover;
   border-radius: 14px;
   border: 1px solid var(--border);
@@ -1617,6 +1696,11 @@ dialog.modal[open]:where(:not([data-closing])) {
 }
 
 .quiz-choice-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
   padding: 1.05rem 1.25rem;
   border-radius: var(--radius-md);
   border: 1.5px solid var(--border-strong);
@@ -1627,6 +1711,13 @@ dialog.modal[open]:where(:not([data-closing])) {
   font-weight: 700;
   cursor: pointer;
   transition: transform 0.14s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.quiz-choice-sub {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-muted);
 }
 
 .quiz-choice-btn:hover:not(:disabled) {

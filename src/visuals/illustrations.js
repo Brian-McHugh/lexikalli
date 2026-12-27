@@ -554,9 +554,38 @@ function renderCustomTemplate(templateId, card) {
   }
 }
 
-export function renderCardVisual(card) {
+export function renderCardVisual(card, { eager = false } = {}) {
   if (card.customImage) {
     return renderCustomTemplate('image', card);
+  }
+  if (card.photo) {
+    const leftCap = card.left?.photoCaption ? escapeXml(card.left.photoCaption) : '';
+    const rightCap = card.right?.photoCaption ? escapeXml(card.right.photoCaption) : '';
+    const loadingAttr = eager ? 'eager' : 'lazy';
+    const fetchPriorityAttr = eager ? ' fetchpriority="high"' : '';
+    return `
+      <figure class="photo-diptych">
+        <img
+          class="mnemonic-photo"
+          src="${escapeXml(card.photo)}"
+          alt="Photorealistic visual comparison for ${escapeXml(card.title)}"
+          width="840"
+          height="472"
+          loading="${loadingAttr}"
+          decoding="async"${fetchPriorityAttr}
+        />
+        ${
+          leftCap || rightCap
+            ? `
+          <figcaption class="photo-captions" aria-hidden="true">
+            ${leftCap ? `<span class="photo-cap cap-left">${leftCap}</span>` : '<span></span>'}
+            ${rightCap ? `<span class="photo-cap cap-right">${rightCap}</span>` : '<span></span>'}
+          </figcaption>
+        `
+            : ''
+        }
+      </figure>
+    `;
   }
   const builtIn = BUILTIN_SVGS[card.illustration];
   if (builtIn) {

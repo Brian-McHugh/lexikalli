@@ -4,10 +4,10 @@ A visual English spelling, pronunciation, and French *faux-ami* pocket notebook 
 
 ## Highlights
 
-- **16 curated French-to-English visual cards** — starting with **lose vs. loose** and **divergence vs. divorce**, plus classic spelling traps (*dessert/desert*, *quiet/quite*, *through/though*, *affect/effect*, *breath/breathe*, *stationary/stationery*), pronunciation contrasts (*live/leave*, *angry/hungry*, *word/world*, *bear/beer*, *recipe/receipt*, *clothes/close*), and *faux amis* (*actually/currently*, *sensible/sensitive*).
-- **Hand-crafted visual mnemonics & stress skylines** — every starter card has a bespoke SVG illustration, highlighted trap letters (`l[oo]se`), silent-letter strikethroughs (`recei[~p]t`), and syllable stress towers.
-- **Studio-quality Gemini 3.8 Flash TTS + Browser fallback** — choose **Gemini 3.8 Flash TTS** (or **Flash-Lite TTS**) in **Deck & Preferences** with a Google AI Studio API key (free tier available!) for crystal-clear pronunciation of tricky words like *divergence* (`die-VUR-jəns`) vs. *divorce* (`dih-VORS`). Generated WAV clips are cached locally in IndexedDB for instant offline replay on MacBook and iPhone, with automatic Browser Web Speech fallback when no key is configured.
-- **Visual & Ear-Check Practice mode** — test spelling context and spoken twin recognition, reveal visual hints on demand, and track mastery.
+- **22 curated French-to-English visual cards** — starting with **lose vs. loose**, **divergence vs. divorce** (`di-` = *"DIE"* vs. *"DIH"*), **dessert vs. desert** (*extra "s" for extra sweet*), **7 English Rule-Breakers** (*tough/rough vs. dough*, *tear*, *read*, *choir/chore*, *colonel/kernel*, *queue/cue*, *through/though*), plus classic spelling traps (*quiet/quite*, *affect/effect*, *breath/breathe*, *stationary/stationery*), pronunciation contrasts (*live/leave*, *angry/hungry*, *word/world*, *bear/beer*, *recipe/receipt*, *clothes/close*), and *faux amis* (*actually/currently*, *sensible/sensitive*).
+- **Photorealistic split-scene photography & stress skylines** — every starter card pairs a custom photorealistic side-by-side diptych with highlighted trap letters (`l[oo]se`, `[di]vergence`), silent-letter strikethroughs (`recei[~p]t`, `q[~ueue]`), and syllable stress towers.
+- **Studio-quality Gemini 3.8 Flash TTS + Browser fallback** — choose **Gemini 3.8 Flash TTS** (or **Flash-Lite TTS**) in **Deck & Preferences** with a Google AI Studio API key (free tier available!) for crystal-clear pronunciation of tricky words like *divergence* (`DIE-vur-jəns`) vs. *divorce* (`DIH-vors`). Generated WAV clips are cached locally in IndexedDB for instant offline replay on MacBook and iPhone, with automatic Browser Web Speech fallback when no key is configured.
+- **Visual & Ear-Check Practice mode** — test spelling context, rule-breakers, and spoken twin recognition, reveal visual hints on demand, and track mastery.
 - **Easy Card Studio & link sharing** — tap **Add Card** to create custom cards (with live SVG templates or a quick sketch/photo from iPhone), share custom cards via a direct URL link, or export/import JSON.
 - **MacBook & iPhone PWA** — offline-ready service worker, Apple Touch icons, safe-area layout, touch-sized controls, keyboard shortcuts (`/` search, `N` new card, `←`/`→` navigate cards), and automatic light/dark appearance.
 
@@ -29,7 +29,7 @@ npm run dev
 4. Pick a studio voice (e.g. **Sulafat**, **Erinome**, **Aoede**, or **Kore**) and tap **Test "divergence vs. divorce"**.
 
 ### Option 2: Pre-generate Bundled Starter Audio via GitHub Actions Secret (zero key needed for Kalli!)
-Add your AI Studio API key once under **GitHub → Settings → Secrets and variables → Actions → New repository secret** named `GEMINI_API_KEY`. When **Deploy LexiKalli to GitHub Pages** runs, it automatically generates Gemini 3.8 studio `.wav` clips for all 16 starter cards, caches them across deploys, and bakes them into the published site so Kalli hears studio pronunciation immediately on her iPhone with zero setup.
+Add your AI Studio API key once under **GitHub → Settings → Secrets and variables → Actions → New repository secret** named `GEMINI_API_KEY`. When **Deploy LexiKalli to GitHub Pages** runs, it automatically generates Gemini 3.8 studio `.wav` clips for the starter deck, caches them across deploys so daily quota resets resume seamlessly, and bakes them into the published site so Kalli hears studio pronunciation immediately on her iPhone with zero setup.
 
 You can also run the generator locally on your MacBook:
 

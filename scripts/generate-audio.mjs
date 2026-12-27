@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * Pre-generates studio-quality Gemini 3.8 TTS WAV clips for all 16 starter
+ * Pre-generates studio-quality Gemini 3.8 TTS WAV clips for all starter
  * cards into public/audio/ and updates public/audio/manifest.json.
  *
  * Designed to be rate-limit friendly in GitHub Actions (free tier & paid tier):
- *   - Generates the 32 normal-speed clips by default (the browser plays Slow
- *     at 0.74x with pitch preservation, or pass --include-slow for 64 clips).
+ *   - Generates normal-speed clips by default (the browser plays Slow
+ *     at 0.74x with pitch preservation, or pass --include-slow for slow clips too).
  *   - Skips any clip already present on disk / restored from Actions cache.
  *   - Automatically backs off on per-minute (RPM) 429s and falls back from
  *     gemini-3.8-flash-tts to gemini-3.8-flash-lite-tts if daily quota is hit.
