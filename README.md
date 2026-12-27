@@ -6,10 +6,10 @@ A visual English spelling, pronunciation, and French *faux-ami* pocket notebook 
 
 - **16 curated French-to-English visual cards** — starting with **lose vs. loose** and **divergence vs. divorce**, plus classic spelling traps (*dessert/desert*, *quiet/quite*, *through/though*, *affect/effect*, *breath/breathe*, *stationary/stationery*), pronunciation contrasts (*live/leave*, *angry/hungry*, *word/world*, *bear/beer*, *recipe/receipt*, *clothes/close*), and *faux amis* (*actually/currently*, *sensible/sensitive*).
 - **Hand-crafted visual mnemonics & stress skylines** — every starter card has a bespoke SVG illustration, highlighted trap letters (`l[oo]se`), silent-letter strikethroughs (`recei[~p]t`), and syllable stress towers.
-- **One-tap spoken contrast** — compare both words back-to-back or listen at normal / slow speed in US or UK English via Safari & Chrome's built-in Web Speech API.
+- **Studio-quality Gemini 3.8 Flash TTS + Browser fallback** — choose **Gemini 3.8 Flash TTS** (or **Flash-Lite TTS**) in **Deck & Preferences** with a Google AI Studio API key (free tier available!) for crystal-clear pronunciation of tricky words like *divergence* (`die-VUR-jəns`) vs. *divorce* (`dih-VORS`). Generated WAV clips are cached locally in IndexedDB for instant offline replay on MacBook and iPhone, with automatic Browser Web Speech fallback when no key is configured.
 - **Visual & Ear-Check Practice mode** — test spelling context and spoken twin recognition, reveal visual hints on demand, and track mastery.
 - **Easy Card Studio & link sharing** — tap **Add Card** to create custom cards (with live SVG templates or a quick sketch/photo from iPhone), share custom cards via a direct URL link, or export/import JSON.
-- **MacBook & iPhone PWA** — offline-ready service worker, safe-area layout, touch-sized controls, keyboard shortcuts (`/` search, `N` new card, `←`/`→` navigate cards), and automatic light/dark appearance.
+- **MacBook & iPhone PWA** — offline-ready service worker, Apple Touch icons, safe-area layout, touch-sized controls, keyboard shortcuts (`/` search, `N` new card, `←`/`→` navigate cards), and automatic light/dark appearance.
 
 ## Run Locally on MacBook
 
@@ -20,12 +20,25 @@ npm install
 npm run dev
 ```
 
+## Enable Gemini 3.8 AI Voice
+
+### Option 1: Live in the App (works for starter & custom cards)
+1. Open **Deck & Preferences** (gear icon or the **Voice** pill at the top).
+2. Switch **Voice Model** to **Gemini 3.8 AI**.
+3. Paste your Google AI Studio API key and click **Save Key** (kept strictly in your browser's `localStorage` — never uploaded to GitHub).
+4. Pick a studio voice (e.g. **Sulafat**, **Erinome**, **Aoede**, or **Kore**) and tap **Test "divergence vs. divorce"**.
+
+### Option 2: Pre-generate Bundled Starter Audio (zero API key needed for Kalli!)
+Run the included generator script once on your MacBook with your AI Studio key to bake Gemini 3.8 Flash TTS `.wav` files into `public/audio/`:
+
+```bash
+GEMINI_API_KEY="your-ai-studio-key" npm run generate-audio
+```
+
+Commit `public/audio/` (never commit `.env` or your API key!) and push to `main` — Kalli will hear studio Gemini pronunciation for all 16 starter cards immediately on her iPhone without entering any key.
+
 ## Pin to iPhone Home Screen
 
 1. Open the deployed GitHub Pages URL (or local network dev URL) in **Safari** on iPhone.
 2. Tap the **Share** icon (`↑`).
 3. Choose **Add to Home Screen** — LexiKalli launches full-screen like a native app and works offline.
-
-## Adding Permanent Cards to the Repo
-
-You can add cards directly in the app (**Add Card**), then open **Deck → Copy JS Snippet for GitHub Repo** and paste into [`src/data/starterCards.js`](src/data/starterCards.js). Pushing to `main` automatically rebuilds and deploys via `.github/workflows/deploy.yml` once GitHub Pages is enabled with **Source: GitHub Actions**.

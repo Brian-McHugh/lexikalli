@@ -8,6 +8,14 @@ const KEYS = {
   progress: 'lexikalli:progress:v1',
   accent: 'lexikalli:accent:v1',
   colorScheme: 'lexikalli:color-scheme',
+  voiceSettings: 'lexikalli:voice-settings:v1',
+};
+
+export const DEFAULT_VOICE_SETTINGS = {
+  engine: 'browser', // 'gemini' | 'browser'
+  apiKey: '',
+  model: 'gemini-3.8-flash-tts', // 'gemini-3.8-flash-tts' | 'gemini-3.8-flash-lite-tts'
+  voice: 'Sulafat',
 };
 
 function safeGet(key, fallback) {
@@ -59,6 +67,32 @@ export function saveAccent(accent) {
   try {
     localStorage.setItem(KEYS.accent, accent);
   } catch {}
+}
+
+export function loadVoiceSettings() {
+  const saved = safeGet(KEYS.voiceSettings, null);
+  if (!saved || typeof saved !== 'object') return { ...DEFAULT_VOICE_SETTINGS };
+  return {
+    engine: saved.engine === 'gemini' ? 'gemini' : 'browser',
+    apiKey: typeof saved.apiKey === 'string' ? saved.apiKey.trim() : '',
+    model:
+      saved.model === 'gemini-3.8-flash-lite-tts'
+        ? 'gemini-3.8-flash-lite-tts'
+        : 'gemini-3.8-flash-tts',
+    voice: typeof saved.voice === 'string' && saved.voice ? saved.voice : DEFAULT_VOICE_SETTINGS.voice,
+  };
+}
+
+export function saveVoiceSettings(settings) {
+  return safeSet(KEYS.voiceSettings, {
+    engine: settings.engine === 'gemini' ? 'gemini' : 'browser',
+    apiKey: typeof settings.apiKey === 'string' ? settings.apiKey.trim() : '',
+    model:
+      settings.model === 'gemini-3.8-flash-lite-tts'
+        ? 'gemini-3.8-flash-lite-tts'
+        : 'gemini-3.8-flash-tts',
+    voice: settings.voice || DEFAULT_VOICE_SETTINGS.voice,
+  });
 }
 
 export function loadColorSchemeOverride() {

@@ -9,15 +9,27 @@ import {
   loadColorSchemeOverride,
   loadCustomCards,
   loadProgress,
+  loadVoiceSettings,
   parseSyllables,
   readSharedCardsFromHash,
   saveAccent,
   saveColorSchemeOverride,
   saveCustomCards,
   saveProgress,
+  saveVoiceSettings,
   stripAnnotations,
 } from './utils/storage.js';
-import { compareWords, isSpeechSupported, speakWord, stopSpeaking } from './utils/speech.js';
+import {
+  compareWords,
+  GEMINI_MODELS,
+  GEMINI_VOICES,
+  getBundledClipCount,
+  isSpeechSupported,
+  loadBundledManifest,
+  speakWord,
+  stopSpeaking,
+} from './utils/speech.js';
+import { clearAudioCache, countCachedAudio } from './utils/audioCache.js';
 import { closeDialogSmoothly, enhanceFormValidation, enhanceModalDialog } from './utils/dialogHelpers.js';
 
 // ============================================================================
@@ -31,9 +43,11 @@ const state = {
   customCards: loadCustomCards(),
   progress: loadProgress(),
   accent: loadAccent(),
+  voiceSettings: loadVoiceSettings(),
   activeDetailId: null,
   speakingCardId: null,
   speakingSide: null, // 'left' | 'right' | null
+  audioLoading: false,
   studioImageData: '',
   pendingDeleteConfirm: false,
   pendingSharedCards: [],
@@ -338,7 +352,7 @@ function renderCardMarkup(card) {
 
           <div class="card-footer-actions">
             ${
-              isSpeechSupported()
+              isSpeechSupported(state.voiceSettings)
                 ? `
               <button
                 type="button"
@@ -388,12 +402,28 @@ function updateSpeakingVisuals() {
     el.classList.toggle('is-speaking', state.speakingCardId === cid && state.speakingSide === side);
   });
   document.querySelectorAll('[data-action="compare-audio"]').forEach((btn) => {
-    btn.classList.toggle('is-playing', state.speakingCardId === btn.dataset.id);
+    const active = state.speakingCardId === btn.dataset.id;
+    btn.classList.toggle('is-playing', active);
+    btn.classList.toggle('is-loading', active && state.audioLoading);
   });
   document.querySelectorAll('[data-detail-side]').forEach((box) => {
     const [cid, side] = box.dataset.detailSide.split(':');
     box.classList.toggle('is-speaking', state.speakingCardId === cid && state.speakingSide === side);
   });
+}
+
+function toSpeechItem(card, sideKey) {
+  const side = card?.[sideKey];
+  if (!side?.word) return null;
+  return {
+    cardId: card.id,
+    side: sideKey,
+    word: side.word,
+    speechCue: side.speechCue || '',
+    phonetic: side.phonetic || '',
+    ipa: side.ipa || '',
+    partOfSpeech: side.partOfSpeech || '',
+  };
 }
 
 function playCompareForCard(card) {
@@ -402,21 +432,32 @@ function playCompareForCard(card) {
     stopSpeaking();
     state.speakingCardId = null;
     state.speakingSide = null;
+    state.audioLoading = false;
     updateSpeakingVisuals();
     return;
   }
 
   state.speakingCardId = card.id;
-  compareWords(card.left.word, card.right?.word || '', {
+  compareWords(toSpeechItem(card, 'left'), toSpeechItem(card, 'right'), {
     accent: state.accent,
+    voiceSettings: state.voiceSettings,
+    onLoading: (loading) => {
+      state.audioLoading = loading;
+      updateSpeakingVisuals();
+    },
     onPhase: (phase) => {
       state.speakingSide = phase === 'left' || phase === 'right' ? phase : null;
       updateSpeakingVisuals();
     },
+    onError: (msg) => {
+      showToast(`Gemini voice fallback: ${msg}`);
+    },
     onEnd: () => {
       state.speakingCardId = null;
       state.speakingSide = null;
+      state.audioLoading = false;
       updateSpeakingVisuals();
+      refreshAudioCacheLabel();
     },
   });
 }
@@ -446,7 +487,7 @@ function renderDetailSide(card, sideKey, side) {
         </div>
         ${renderStressSkyline(side.syllables)}
         ${
-          isSpeechSupported()
+          isSpeechSupported(state.voiceSettings)
             ? `
           <div class="audio-mini-group">
             <button type="button" class="audio-pill" data-action="speak-single" data-word="${escapeHtml(side.word)}" data-rate="0.94" data-card-id="${escapeHtml(card.id)}" data-side="${sideKey}" aria-label="Hear ${escapeHtml(side.word)} at normal speed">
@@ -505,7 +546,7 @@ function openDetailModal(cardId) {
       <div class="detail-compare-bar">
         <p class="detail-rule-banner">${escapeHtml(card.visualRule || '')}</p>
         ${
-          isSpeechSupported()
+          isSpeechSupported(state.voiceSettings)
             ? `
           <button type="button" class="btn btn-primary btn-sm" data-action="compare-audio" data-id="${escapeHtml(card.id)}">
             ${hasPair ? '▶ Compare Both Sounds' : '▶ Listen to Word'}
@@ -776,9 +817,9 @@ function buildQuizQuestions() {
   return batch.map((card, i) => {
     let type = state.quiz.mode;
     if (type === 'mixed') {
-      type = isSpeechSupported() && (card.category === 'pronunciation' || i % 2 === 1) ? 'audio' : 'context';
+      type = isSpeechSupported(state.voiceSettings) && (card.category === 'pronunciation' || i % 2 === 1) ? 'audio' : 'context';
     }
-    if (type === 'audio' && !isSpeechSupported()) type = 'context';
+    if (type === 'audio' && !isSpeechSupported(state.voiceSettings)) type = 'context';
 
     if (type === 'audio') {
       const targetSide = Math.random() < 0.5 ? 'left' : 'right';
@@ -828,7 +869,7 @@ function renderQuizView() {
             <strong>Visual Context Only</strong>
             <span>Pick the right word to complete each sentence — silent friendly.</span>
           </button>
-          <button type="button" class="quiz-mode-card ${qState.mode === 'audio' ? 'is-selected' : ''}" data-quiz-mode="audio" ${isSpeechSupported() ? '' : 'disabled'}>
+          <button type="button" class="quiz-mode-card ${qState.mode === 'audio' ? 'is-selected' : ''}" data-quiz-mode="audio" ${isSpeechSupported(state.voiceSettings) ? '' : 'disabled'}>
             <strong>Ear-Check Audio</strong>
             <span>Listen to one spoken word and pick which twin you heard.</span>
           </button>
@@ -956,7 +997,7 @@ function renderQuizView() {
           <div class="quiz-feedback-head ${isCorrect ? 'ok' : 'nope'}">
             <span>${isCorrect ? 'Spot on!' : `Close — the right pick is "${escapeHtml(card[q.answer].word)}"`}</span>
             ${
-              isSpeechSupported()
+              isSpeechSupported(state.voiceSettings)
                 ? `<button type="button" class="speak-btn" data-action="compare-audio" data-id="${escapeHtml(card.id)}">▶ Hear Both</button>`
                 : ''
             }
@@ -981,17 +1022,103 @@ function renderQuizView() {
   // Auto-play audio question once on render
   if (q.type === 'audio' && !isAnswered) {
     setTimeout(() => {
-      speakWord(q.targetWord, { rate: 0.92, accent: state.accent });
+      speakWord(toSpeechItem(card, q.answer), {
+        rate: 0.92,
+        accent: state.accent,
+        voiceSettings: state.voiceSettings,
+        onError: (msg) => showToast(`Gemini voice fallback: ${msg}`),
+      });
     }, 180);
   }
 }
 
 // ============================================================================
-// Deck Settings, JSON Import/Export & Share Link
+// Deck Settings, Gemini Voice Studio, JSON Import/Export & Share Link
 // ============================================================================
 
 const settingsDialog = document.getElementById('settings-dialog');
 const shareImportDialog = document.getElementById('share-import-dialog');
+
+function populateVoiceSelectors() {
+  const modelSel = document.getElementById('field-gemini-model');
+  const voiceSel = document.getElementById('field-gemini-voice');
+  if (modelSel) {
+    modelSel.innerHTML = GEMINI_MODELS.map(
+      (m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.label)}</option>`
+    ).join('');
+  }
+  if (voiceSel) {
+    voiceSel.innerHTML = GEMINI_VOICES.map(
+      (v) => `<option value="${escapeHtml(v.id)}">${escapeHtml(v.label)}</option>`
+    ).join('');
+  }
+}
+
+async function refreshAudioCacheLabel() {
+  const el = document.getElementById('audio-cache-status');
+  if (!el) return;
+  const count = await countCachedAudio();
+  const bundled = getBundledClipCount();
+  if (bundled > 0) {
+    el.textContent = `${bundled} bundled starter clips · ${count} extra cached offline`;
+  } else {
+    el.textContent = `${count} Gemini clip${count === 1 ? '' : 's'} cached offline on this device`;
+  }
+}
+
+function syncVoicePill() {
+  const pill = document.getElementById('btn-voice-pill');
+  const label = document.getElementById('voice-pill-label');
+  if (!pill || !label) return;
+  const vs = state.voiceSettings;
+  const geminiActive = vs.engine === 'gemini' && Boolean(vs.apiKey);
+  const hasBundled = getBundledClipCount() > 0;
+  pill.classList.toggle('is-gemini', geminiActive || hasBundled);
+
+  if (geminiActive) {
+    label.textContent = `Voice: Gemini 3.8 · ${vs.voice}`;
+  } else if (hasBundled) {
+    label.textContent = 'Voice: Gemini Studio Starter';
+  } else {
+    label.textContent = 'Voice: Browser · Use Gemini AI';
+  }
+}
+
+function syncVoiceControls() {
+  const vs = state.voiceSettings;
+  document.querySelectorAll('#engine-segmented .seg-btn').forEach((btn) => {
+    btn.setAttribute('aria-checked', String(btn.dataset.engine === vs.engine));
+  });
+
+  const panel = document.getElementById('gemini-voice-panel');
+  if (panel) panel.hidden = vs.engine !== 'gemini';
+
+  const keyInput = document.getElementById('field-gemini-key');
+  const clearBtn = document.getElementById('btn-clear-gemini-key');
+  const keyStatus = document.getElementById('gemini-key-status');
+  if (keyInput && document.activeElement !== keyInput) {
+    keyInput.value = vs.apiKey;
+  }
+  if (clearBtn) clearBtn.hidden = !vs.apiKey;
+  if (keyStatus) {
+    if (vs.apiKey) {
+      const tail = vs.apiKey.length > 6 ? `…${vs.apiKey.slice(-4)}` : 'saved';
+      keyStatus.textContent = `✓ AI Studio key saved locally (${tail})`;
+      keyStatus.classList.remove('is-missing');
+    } else {
+      keyStatus.textContent = 'Add your AI Studio API key to activate Gemini 3.8 Flash TTS.';
+      keyStatus.classList.add('is-missing');
+    }
+  }
+
+  const modelSel = document.getElementById('field-gemini-model');
+  const voiceSel = document.getElementById('field-gemini-voice');
+  if (modelSel) modelSel.value = vs.model;
+  if (voiceSel) voiceSel.value = vs.voice;
+
+  syncVoicePill();
+  refreshAudioCacheLabel();
+}
 
 function syncAccentControls() {
   document.querySelectorAll('#accent-segmented .seg-btn').forEach((btn) => {
@@ -999,11 +1126,87 @@ function syncAccentControls() {
   });
 }
 
-function openSettingsModal() {
+function openSettingsModal(focusGemini = false) {
+  if (focusGemini && !state.voiceSettings.apiKey) {
+    state.voiceSettings.engine = 'gemini';
+    saveVoiceSettings(state.voiceSettings);
+  }
   syncThemeControls();
   syncAccentControls();
+  syncVoiceControls();
   settingsDialog.showModal();
+  if (focusGemini && !state.voiceSettings.apiKey) {
+    setTimeout(() => document.getElementById('field-gemini-key')?.focus(), 60);
+  }
 }
+
+document.getElementById('btn-save-gemini-key').addEventListener('click', () => {
+  const input = document.getElementById('field-gemini-key');
+  const val = input.value.trim();
+  if (!val) {
+    showToast('Paste your Google AI Studio API key first.');
+    input.focus();
+    return;
+  }
+  state.voiceSettings.apiKey = val;
+  state.voiceSettings.engine = 'gemini';
+  saveVoiceSettings(state.voiceSettings);
+  syncVoiceControls();
+  showToast('Gemini AI Studio key saved locally on this device!');
+});
+
+document.getElementById('btn-clear-gemini-key').addEventListener('click', () => {
+  state.voiceSettings.apiKey = '';
+  state.voiceSettings.engine = 'browser';
+  saveVoiceSettings(state.voiceSettings);
+  document.getElementById('field-gemini-key').value = '';
+  syncVoiceControls();
+  showToast('Removed saved API key (switched to Browser Voice).');
+});
+
+document.getElementById('field-gemini-model').addEventListener('change', (e) => {
+  state.voiceSettings.model = e.target.value;
+  saveVoiceSettings(state.voiceSettings);
+  syncVoicePill();
+});
+
+document.getElementById('field-gemini-voice').addEventListener('change', (e) => {
+  state.voiceSettings.voice = e.target.value;
+  saveVoiceSettings(state.voiceSettings);
+  syncVoicePill();
+});
+
+document.getElementById('btn-clear-audio-cache').addEventListener('click', async () => {
+  await clearAudioCache();
+  await refreshAudioCacheLabel();
+  showToast('Cleared cached Gemini audio clips.');
+});
+
+document.getElementById('btn-test-voice').addEventListener('click', () => {
+  const testCard = getAllCards().find((c) => c.id === 'divergence-divorce') || STARTER_CARDS[1];
+  const btn = document.getElementById('btn-test-voice');
+  if (state.voiceSettings.engine === 'gemini' && !state.voiceSettings.apiKey) {
+    showToast('Paste and save your AI Studio API key above to test Gemini 3.8 voice.');
+    document.getElementById('field-gemini-key')?.focus();
+    return;
+  }
+  compareWords(toSpeechItem(testCard, 'left'), toSpeechItem(testCard, 'right'), {
+    accent: state.accent,
+    voiceSettings: state.voiceSettings,
+    onLoading: (loading) => {
+      btn.classList.toggle('is-loading', loading);
+      btn.textContent = loading ? 'Generating Gemini audio…' : '▶ Test “divergence vs. divorce”';
+    },
+    onError: (msg) => {
+      showToast(`Gemini voice error: ${msg}`);
+    },
+    onEnd: () => {
+      btn.classList.remove('is-loading');
+      btn.textContent = '▶ Test “divergence vs. divorce”';
+      refreshAudioCacheLabel();
+    },
+  });
+});
 
 function checkIncomingSharedCards() {
   const shared = readSharedCardsFromHash();
@@ -1165,12 +1368,19 @@ document.addEventListener('click', (e) => {
     return;
   }
 
+  const engineBtn = e.target.closest('[data-engine]');
+  if (engineBtn) {
+    state.voiceSettings.engine = engineBtn.dataset.engine === 'gemini' ? 'gemini' : 'browser';
+    saveVoiceSettings(state.voiceSettings);
+    syncVoiceControls();
+    return;
+  }
+
   const accentBtn = e.target.closest('[data-accent]');
   if (accentBtn) {
     state.accent = accentBtn.dataset.accent;
     saveAccent(state.accent);
     syncAccentControls();
-    speakWord('divergence, divorce', { accent: state.accent });
     return;
   }
 
@@ -1188,17 +1398,26 @@ document.addEventListener('click', (e) => {
       const word = actionEl.dataset.word;
       const rate = parseFloat(actionEl.dataset.rate || '0.94');
       const cid = actionEl.dataset.cardId;
-      const side = actionEl.dataset.side;
+      const sideKey = actionEl.dataset.side;
+      const ownerCard = all.find((c) => c.id === cid);
+      const speechItem = ownerCard && sideKey ? toSpeechItem(ownerCard, sideKey) : { word };
       state.speakingCardId = cid;
-      state.speakingSide = side;
+      state.speakingSide = sideKey;
       updateSpeakingVisuals();
-      speakWord(word, {
+      speakWord(speechItem, {
         rate,
         accent: state.accent,
+        voiceSettings: state.voiceSettings,
+        onLoading: (loading) => {
+          actionEl.classList.toggle('is-loading', loading);
+        },
+        onError: (msg) => showToast(`Gemini voice fallback: ${msg}`),
         onEnd: () => {
+          actionEl.classList.remove('is-loading');
           state.speakingCardId = null;
           state.speakingSide = null;
           updateSpeakingVisuals();
+          refreshAudioCacheLabel();
         },
       });
     } else if (action === 'toggle-star' && id) {
@@ -1262,7 +1481,12 @@ document.addEventListener('click', (e) => {
   if (e.target.id === 'btn-quiz-play' || e.target.id === 'btn-quiz-play-slow') {
     const q = state.quiz.questions[state.quiz.index];
     if (q) {
-      speakWord(q.targetWord, { rate: parseFloat(e.target.dataset.rate || '0.92'), accent: state.accent });
+      speakWord(toSpeechItem(q.card, q.answer), {
+        rate: parseFloat(e.target.dataset.rate || '0.92'),
+        accent: state.accent,
+        voiceSettings: state.voiceSettings,
+        onError: (msg) => showToast(`Gemini voice fallback: ${msg}`),
+      });
     }
     return;
   }
@@ -1337,8 +1561,9 @@ document.getElementById('btn-reset-filters').addEventListener('click', () => {
 document.getElementById('btn-open-studio').addEventListener('click', () => openStudioModal());
 document.getElementById('btn-empty-add').addEventListener('click', () => openStudioModal());
 document.getElementById('mobile-btn-add').addEventListener('click', () => openStudioModal());
-document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
-document.getElementById('mobile-btn-settings').addEventListener('click', openSettingsModal);
+document.getElementById('btn-open-settings').addEventListener('click', () => openSettingsModal(false));
+document.getElementById('mobile-btn-settings').addEventListener('click', () => openSettingsModal(false));
+document.getElementById('btn-voice-pill').addEventListener('click', () => openSettingsModal(true));
 document.getElementById('brand-home').addEventListener('click', (e) => {
   e.preventDefault();
   switchView('explore');
@@ -1390,10 +1615,17 @@ enhanceModalDialog(shareImportDialog, () => {
 });
 
 populateTemplateSelect();
+populateVoiceSelectors();
 syncThemeControls();
 syncAccentControls();
+syncVoiceControls();
 renderExploreGrid();
 checkIncomingSharedCards();
+
+loadBundledManifest().then(() => {
+  syncVoicePill();
+  refreshAudioCacheLabel();
+});
 
 // Register offline PWA service worker in production
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

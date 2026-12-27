@@ -118,20 +118,29 @@
         </div>
 
         <div class="controls-bar" role="region" aria-label="Search and filter cards">
-          <div class="search-field">
-            <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <circle cx="11" cy="11" r="8" />
-              <path d="M21 21l-4.35-4.35" stroke-linecap="round" />
-            </svg>
-            <label for="search-input" class="visually-hidden">Search words, French equivalents, or memory hooks</label>
-            <input
-              type="search"
-              id="search-input"
-              placeholder="Search words, French clues, sounds…"
-              autocomplete="off"
-              spellcheck="false"
-            />
-            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+          <div class="controls-top-row">
+            <div class="search-field">
+              <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <path d="M21 21l-4.35-4.35" stroke-linecap="round" />
+              </svg>
+              <label for="search-input" class="visually-hidden">Search words, French equivalents, or memory hooks</label>
+              <input
+                type="search"
+                id="search-input"
+                placeholder="Search words, French clues, sounds…"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <kbd class="search-kbd" aria-hidden="true">/</kbd>
+            </div>
+            <button type="button" class="voice-pill" id="btn-voice-pill" aria-label="Configure voice model and Gemini AI Studio key">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" stroke-linecap="round" />
+              </svg>
+              <span id="voice-pill-label">Voice: Browser · Use Gemini AI</span>
+            </button>
           </div>
 
           <div class="filter-strip" id="filter-chips" role="group" aria-label="Filter deck by category">
@@ -402,10 +411,59 @@
         </section>
 
         <section class="settings-group">
-          <h2 class="settings-heading">Spoken English Accent</h2>
+          <h2 class="settings-heading">Voice Model &amp; Pronunciation</h2>
+          <div class="segmented" role="radiogroup" aria-label="Speech engine" id="engine-segmented">
+            <button type="button" class="seg-btn" data-engine="gemini" role="radio" aria-checked="false">Gemini 3.8 AI</button>
+            <button type="button" class="seg-btn" data-engine="browser" role="radio" aria-checked="true">Browser Voice</button>
+          </div>
+
+          <div id="gemini-voice-panel" class="gemini-panel" hidden>
+            <div class="field">
+              <label for="field-gemini-key">Google AI Studio API Key</label>
+              <span class="field-hint">
+                Stored only in this browser (<code>localStorage</code>) and sent directly to Google's Gemini API — never saved to GitHub.
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get a free key</a>
+              </span>
+              <div class="key-input-row">
+                <input
+                  type="password"
+                  id="field-gemini-key"
+                  placeholder="AIza…"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-gemini-key">Save Key</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-gemini-key" hidden>Clear</button>
+              </div>
+              <span class="key-status" id="gemini-key-status"></span>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="field-gemini-model">Gemini TTS Model</label>
+                <select id="field-gemini-model"></select>
+              </div>
+              <div class="field">
+                <label for="field-gemini-voice">Studio Voice</label>
+                <select id="field-gemini-voice"></select>
+              </div>
+            </div>
+
+            <div class="gemini-cache-row">
+              <span class="field-hint" id="audio-cache-status">0 clips cached offline on this device</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-audio-cache">Clear Cache</button>
+            </div>
+          </div>
+
           <div class="segmented" role="radiogroup" aria-label="English voice accent" id="accent-segmented">
             <button type="button" class="seg-btn" data-accent="en-US" role="radio" aria-checked="true">US English</button>
             <button type="button" class="seg-btn" data-accent="en-GB" role="radio" aria-checked="false">UK English</button>
+          </div>
+
+          <div class="voice-test-row">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-test-voice">
+              ▶ Test “divergence vs. divorce”
+            </button>
           </div>
         </section>
 

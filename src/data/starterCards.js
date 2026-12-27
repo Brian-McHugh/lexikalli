@@ -8,6 +8,10 @@
  *
  * Syntax inside `example`:
  *   [word]     -> emphasized target word
+ *
+ * `speechCue` guides Gemini 3.8 Flash TTS via `speech_metadata.style` so tricky
+ * homographs and French-English cognates (like "divergence", "divorce", "live",
+ * "clothes", and "close") are pronounced with 100% precision.
  */
 
 export const CATEGORIES = {
@@ -47,6 +51,7 @@ export const STARTER_CARDS = [
       annotated: 'l[o]se',
       phonetic: 'LOOZ',
       ipa: '/luːz/',
+      speechCue: 'verb meaning to misplace, pronounced /luːz/ ending in a clear voiced z sound',
       syllables: [{ text: 'looz', stress: true }],
       partOfSpeech: 'verb',
       frenchEquiv: 'perdre',
@@ -58,6 +63,7 @@ export const STARTER_CARDS = [
       annotated: 'l[oo]se',
       phonetic: 'LOOS',
       ipa: '/luːs/',
+      speechCue: 'adjective meaning not tight, pronounced /luːs/ ending in a crisp unvoiced s sound',
       syllables: [{ text: 'loos', stress: true }],
       partOfSpeech: 'adjective',
       frenchEquiv: 'lâche · ample',
@@ -85,6 +91,8 @@ export const STARTER_CARDS = [
       annotated: '[di]·[VER]·gence',
       phonetic: 'die-VUR-jəns',
       ipa: '/daɪˈvɜːr.dʒəns/',
+      speechCue:
+        'three clear syllables die-VUR-jəns (/daɪˈvɜːrdʒəns/), starting with a clear long "die" vowel as in divide, stressing the second syllable VUR, and ending with a soft j sound',
       syllables: [
         { text: 'die', stress: false, mid: true },
         { text: 'VUR', stress: true },
@@ -100,6 +108,8 @@ export const STARTER_CARDS = [
       annotated: 'di·[VORCE]',
       phonetic: 'dih-VORS',
       ipa: '/dɪˈvɔːrs/',
+      speechCue:
+        'two clear syllables dih-VORS (/dɪˈvɔːrs/), starting with a short relaxed "dih" and stressing the second syllable VORCE rhyming with force and horse',
       syllables: [
         { text: 'dih', stress: false },
         { text: 'VORCE', stress: true },
@@ -130,6 +140,7 @@ export const STARTER_CARDS = [
       annotated: 'de[ss]ert',
       phonetic: 'dih-ZURT',
       ipa: '/dɪˈzɜːrt/',
+      speechCue: 'sweet course after dinner, stressed on the second syllable dih-ZURT (/dɪˈzɜːrt/)',
       syllables: [
         { text: 'dih', stress: false },
         { text: 'ZURT', stress: true },
@@ -144,6 +155,7 @@ export const STARTER_CARDS = [
       annotated: 'de[s]ert',
       phonetic: 'DEZ-urt',
       ipa: '/ˈdez.ərt/',
+      speechCue: 'noun meaning dry sandy landscape, stressed on the first syllable DEZ-urt (/ˈdez.ərt/)',
       syllables: [
         { text: 'DEZ', stress: true },
         { text: 'urt', stress: false },
@@ -174,6 +186,7 @@ export const STARTER_CARDS = [
       annotated: 'qui[et]',
       phonetic: 'KWY-ut',
       ipa: '/ˈkwaɪ.ət/',
+      speechCue: 'two clear syllables KWY-ut (/ˈkwaɪ.ət/), adjective meaning silent',
       syllables: [
         { text: 'KWY', stress: true },
         { text: 'ut', stress: false },
@@ -188,6 +201,7 @@ export const STARTER_CARDS = [
       annotated: 'qui[te]',
       phonetic: 'KWAIT',
       ipa: '/kwaɪt/',
+      speechCue: 'single crisp syllable KWAIT (/kwaɪt/), rhyming with bite',
       syllables: [{ text: 'KWAIT', stress: true }],
       partOfSpeech: 'adverb',
       frenchEquiv: 'assez · tout à fait',
@@ -215,6 +229,7 @@ export const STARTER_CARDS = [
       annotated: 'th[r]ough',
       phonetic: 'THROO',
       ipa: '/θruː/',
+      speechCue: 'preposition pronounced /θruː/, rhyming with blue',
       syllables: [{ text: 'THROO', stress: true }],
       partOfSpeech: 'preposition',
       frenchEquiv: 'à travers · par',
@@ -226,6 +241,7 @@ export const STARTER_CARDS = [
       annotated: 'th[ough]',
       phonetic: 'THOH',
       ipa: '/ðoʊ/',
+      speechCue: 'conjunction pronounced /ðoʊ/, rhyming with go',
       syllables: [{ text: 'THOH', stress: true }],
       partOfSpeech: 'conjunction · adv',
       frenchEquiv: 'pourtant · bien que',
@@ -253,6 +269,7 @@ export const STARTER_CARDS = [
       annotated: '[a]ffect',
       phonetic: 'uh-FEKT',
       ipa: '/əˈfɛkt/',
+      speechCue: 'verb meaning to influence, pronounced uh-FEKT (/əˈfɛkt/) starting with a soft schwa',
       syllables: [
         { text: 'uh', stress: false },
         { text: 'FEKT', stress: true },
@@ -267,6 +284,7 @@ export const STARTER_CARDS = [
       annotated: '[e]ffect',
       phonetic: 'ih-FEKT',
       ipa: '/ɪˈfɛkt/',
+      speechCue: 'noun meaning result, pronounced ih-FEKT (/ɪˈfɛkt/) starting with a short ih vowel',
       syllables: [
         { text: 'ih', stress: false },
         { text: 'FEKT', stress: true },
@@ -297,6 +315,7 @@ export const STARTER_CARDS = [
       annotated: 'br[ea]th',
       phonetic: 'BRETH',
       ipa: '/brɛθ/',
+      speechCue: 'noun pronounced /brɛθ/ with a short e vowel as in red and soft voiceless th',
       syllables: [{ text: 'BRETH', stress: true }],
       partOfSpeech: 'noun',
       frenchEquiv: 'souffle · respiration',
@@ -308,6 +327,7 @@ export const STARTER_CARDS = [
       annotated: 'br[ea]th[e]',
       phonetic: 'BREEDH',
       ipa: '/briːð/',
+      speechCue: 'verb pronounced /briːð/ with a long ee vowel as in cheese and voiced buzzing th',
       syllables: [{ text: 'BREEDH', stress: true }],
       partOfSpeech: 'verb',
       frenchEquiv: 'respirer',
@@ -335,6 +355,7 @@ export const STARTER_CARDS = [
       annotated: 'station[a]ry',
       phonetic: 'STAY-shuh-ner-ee',
       ipa: '/ˈsteɪ.ʃə.ner.i/',
+      speechCue: 'adjective meaning standing still, pronounced STAY-shuh-ner-ee',
       syllables: [
         { text: 'STAY', stress: true },
         { text: 'shuh', stress: false },
@@ -351,6 +372,7 @@ export const STARTER_CARDS = [
       annotated: 'station[e]ry',
       phonetic: 'STAY-shuh-ner-ee',
       ipa: '/ˈsteɪ.ʃə.ner.i/',
+      speechCue: 'noun meaning writing paper and envelopes, pronounced STAY-shuh-ner-ee',
       syllables: [
         { text: 'STAY', stress: true },
         { text: 'shuh', stress: false },
@@ -383,6 +405,8 @@ export const STARTER_CARDS = [
       annotated: 'l[i]ve',
       phonetic: 'LIV',
       ipa: '/lɪv/',
+      speechCue:
+        'verb meaning to reside in a home, pronounced /lɪv/ rhyming with give (short relaxed i vowel, NOT rhyming with five)',
       syllables: [{ text: 'liv', stress: true }],
       partOfSpeech: 'verb',
       frenchEquiv: 'habiter · vivre',
@@ -394,6 +418,7 @@ export const STARTER_CARDS = [
       annotated: 'l[ea]ve',
       phonetic: 'LEEV',
       ipa: '/liːv/',
+      speechCue: 'verb meaning to depart, pronounced /liːv/ with a long tense ee vowel',
       syllables: [{ text: 'LEEEV', stress: true }],
       partOfSpeech: 'verb',
       frenchEquiv: 'partir · quitter',
@@ -421,6 +446,7 @@ export const STARTER_CARDS = [
       annotated: '[a]ngry',
       phonetic: 'ANG-gree',
       ipa: '/ˈæŋ.ɡri/',
+      speechCue: 'adjective pronounced ANG-gree (/ˈæŋ.ɡri/) with zero initial h and bright open a vowel',
       syllables: [
         { text: 'ANG', stress: true },
         { text: 'gree', stress: false },
@@ -435,6 +461,7 @@ export const STARTER_CARDS = [
       annotated: '[h]ungry',
       phonetic: 'HUNG-gree',
       ipa: '/ˈhʌŋ.ɡri/',
+      speechCue: 'adjective pronounced HUNG-gree (/ˈhʌŋ.ɡri/) with a clearly audible breathy initial h',
       syllables: [
         { text: 'HUNG', stress: true },
         { text: 'gree', stress: false },
@@ -465,6 +492,7 @@ export const STARTER_CARDS = [
       annotated: 'wor[d]',
       phonetic: 'WURD',
       ipa: '/wɜːrd/',
+      speechCue: 'noun pronounced /wɜːrd/, smooth single syllable with no l sound',
       syllables: [{ text: 'WURD', stress: true }],
       partOfSpeech: 'noun',
       frenchEquiv: 'mot',
@@ -476,6 +504,7 @@ export const STARTER_CARDS = [
       annotated: 'wor[l]d',
       phonetic: 'WUR-ld',
       ipa: '/wɜːrld/',
+      speechCue: 'noun pronounced /wɜːrld/, clearly articulating the dark l right before the final d',
       syllables: [{ text: 'WUR-ld', stress: true }],
       partOfSpeech: 'noun',
       frenchEquiv: 'monde',
@@ -503,6 +532,7 @@ export const STARTER_CARDS = [
       annotated: 'b[ear]',
       phonetic: 'BAIR',
       ipa: '/bɛər/',
+      speechCue: 'animal noun pronounced BAIR (/bɛər/), rhyming clearly with air and chair',
       syllables: [{ text: 'BAIR', stress: true }],
       partOfSpeech: 'noun · verb',
       frenchEquiv: 'ours · supporter',
@@ -514,6 +544,7 @@ export const STARTER_CARDS = [
       annotated: 'b[eer]',
       phonetic: 'BEER',
       ipa: '/bɪər/',
+      speechCue: 'beverage noun pronounced BEER (/bɪər/), rhyming clearly with cheer and ear',
       syllables: [{ text: 'BEER', stress: true }],
       partOfSpeech: 'noun',
       frenchEquiv: 'bière',
@@ -541,6 +572,7 @@ export const STARTER_CARDS = [
       annotated: 'reci[pe]',
       phonetic: 'RES-uh-pee',
       ipa: '/ˈres.ə.pi/',
+      speechCue: 'three crisp syllables RES-uh-pee (/ˈres.ə.pi/), clearly pronouncing the final ee',
       syllables: [
         { text: 'RES', stress: true },
         { text: 'uh', stress: false },
@@ -556,6 +588,7 @@ export const STARTER_CARDS = [
       annotated: 'recei[~p]t',
       phonetic: 'rih-SEET',
       ipa: '/rɪˈsiːt/',
+      speechCue: 'two syllables rih-SEET (/rɪˈsiːt/), with a completely silent p, rhyming with seat',
       syllables: [
         { text: 'rih', stress: false },
         { text: 'SEET', stress: true },
@@ -586,6 +619,7 @@ export const STARTER_CARDS = [
       annotated: 'clo[~th]es',
       phonetic: 'KLOHZ',
       ipa: '/kloʊz/',
+      speechCue: 'natural everyday single syllable KLOHZ (/kloʊz/) with silent th and voiced buzzing z',
       syllables: [{ text: 'KLOHZ', stress: true }],
       partOfSpeech: 'noun (plural)',
       frenchEquiv: 'vêtements',
@@ -597,6 +631,7 @@ export const STARTER_CARDS = [
       annotated: 'clo[s]e',
       phonetic: 'KLOHS',
       ipa: '/kloʊs/',
+      speechCue: 'adjective meaning nearby, pronounced KLOHS (/kloʊs/) ending in a crisp unvoiced s sound',
       syllables: [{ text: 'KLOHS', stress: true }],
       partOfSpeech: 'adjective',
       frenchEquiv: 'proche · près',
@@ -624,6 +659,7 @@ export const STARTER_CARDS = [
       annotated: '[act]ually',
       phonetic: 'AK-choo-uh-lee',
       ipa: '/ˈæk.tʃu.ə.li/',
+      speechCue: 'adverb pronounced AK-choo-uh-lee (/ˈæk.tʃu.ə.li/)',
       syllables: [
         { text: 'AK', stress: true },
         { text: 'choo', stress: false },
@@ -640,6 +676,7 @@ export const STARTER_CARDS = [
       annotated: '[curr]ently',
       phonetic: 'KUR-ənt-lee',
       ipa: '/ˈkɜːr.ənt.li/',
+      speechCue: 'adverb pronounced KUR-ənt-lee (/ˈkɜːr.ənt.li/)',
       syllables: [
         { text: 'KUR', stress: true },
         { text: 'ənt', stress: false },
@@ -671,6 +708,7 @@ export const STARTER_CARDS = [
       annotated: '[sens]ible',
       phonetic: 'SEN-suh-bəl',
       ipa: '/ˈsen.sə.bəl/',
+      speechCue: 'adjective meaning practical and reasonable, pronounced SEN-suh-bəl (/ˈsen.sə.bəl/)',
       syllables: [
         { text: 'SEN', stress: true },
         { text: 'suh', stress: false },
@@ -686,6 +724,7 @@ export const STARTER_CARDS = [
       annotated: 'sensi[tive]',
       phonetic: 'SEN-suh-tiv',
       ipa: '/ˈsen.sə.tɪv/',
+      speechCue: 'adjective meaning emotionally or physically delicate, pronounced SEN-suh-tiv (/ˈsen.sə.tɪv/)',
       syllables: [
         { text: 'SEN', stress: true },
         { text: 'suh', stress: false },

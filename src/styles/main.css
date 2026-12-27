@@ -631,9 +631,45 @@ svg {
   margin: 1.25rem 0 1.5rem;
 }
 
+.controls-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
 .search-field {
   position: relative;
+  flex: 1 1 260px;
   max-inline-size: 480px;
+}
+
+.voice-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.48rem 0.9rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+
+.voice-pill:hover {
+  border-color: var(--cobalt);
+  color: var(--cobalt);
+  background: var(--cobalt-soft);
+}
+
+.voice-pill.is-gemini {
+  border-color: color-mix(in srgb, var(--cobalt) 45%, var(--border));
+  background: var(--cobalt-soft);
+  color: var(--cobalt);
 }
 
 .search-icon {
@@ -1844,6 +1880,71 @@ dialog.modal[open]:where(:not([data-closing])) {
   display: flex;
   flex-wrap: wrap;
   gap: 0.55rem;
+}
+
+.gemini-panel {
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.gemini-panel a {
+  color: var(--cobalt);
+  font-weight: 600;
+}
+
+.key-input-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.key-input-row input {
+  flex: 1 1 190px;
+  min-inline-size: 0;
+  padding: 0.5rem 0.78rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+.key-status {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--sage);
+}
+
+.key-status.is-missing {
+  color: var(--terracotta);
+}
+
+.gemini-cache-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--border);
+}
+
+.voice-test-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.is-loading {
+  opacity: 0.72;
+  cursor: wait;
 }
 
 .file-btn {
