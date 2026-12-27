@@ -1,5 +1,5 @@
 /**
- * Curated starter deck for LexiKalli — 40 visual spelling, pronunciation,
+ * Curated starter deck for LexiKalli — 39 visual spelling, pronunciation,
  * homophone, English rule-breaker, and faux-ami cards tailored for a French visual learner.
  *
  * Syntax inside `annotated`:
@@ -791,55 +791,6 @@ export const STARTER_CARDS = [
       sentence: 'Which word uses the long, wide smiling /iː/ sound ("partir")?',
       answer: 'right',
       hint: 'Two vowels "ea" stretch out like long train tracks.',
-    },
-  },
-  {
-    id: 'angry-hungry',
-    category: 'pronunciation',
-    illustration: 'angry-hungry',
-    photo: './images/cards/angry-hungry.webp',
-    isStarter: true,
-    title: 'angry vs. hungry',
-    tagline: 'Open roaring "A" (no H) vs. steaming "H"ot soup puff',
-    visualRule: 'Angry = wide bright A (zero H). Hungry = breathy H steam off Hot soup.',
-    frenchTrap:
-      'The classic French "H" double-trap: dropping H on "hungry" makes it sound like "angry", and over-correcting puts an H on "angry"! Feel warm air hit your palm on "H-ungry" (Hot food), and zero air on "A-ngry".',
-    left: {
-      word: 'angry',
-      annotated: '[a]ngry',
-      phonetic: 'ANG-gree',
-      ipa: '/ˈæŋ.ɡri/',
-      photoCaption: 'No "H" · bright A',
-      speechCue: 'adjective pronounced ANG-gree (/ˈæŋ.ɡri/) with zero initial h and bright open a vowel',
-      syllables: [
-        { text: 'ANG', stress: true },
-        { text: 'gree', stress: false },
-      ],
-      partOfSpeech: 'adjective',
-      frenchEquiv: 'en colère',
-      hook: 'No H! Open wide on the bright "A" (like "cat" + grumpy brow).',
-      example: 'He wasn\'t [angry], just surprised by the sudden noise.',
-    },
-    right: {
-      word: 'hungry',
-      annotated: '[h]ungry',
-      phonetic: 'HUNG-gree',
-      ipa: '/ˈhʌŋ.ɡri/',
-      photoCaption: '"H" = Hot steaming soup',
-      speechCue: 'adjective pronounced HUNG-gree (/ˈhʌŋ.ɡri/) with a clearly audible breathy initial h',
-      syllables: [
-        { text: 'HUNG', stress: true },
-        { text: 'gree', stress: false },
-      ],
-      partOfSpeech: 'adjective',
-      frenchEquiv: 'avoir faim',
-      hook: 'Puff warm "H" steam off a bowl of Hot soup — then a soft "uh"!',
-      example: 'Walking all afternoon made us seriously [hungry].',
-    },
-    quiz: {
-      sentence: 'Let\'s grab croissants — I\'m getting ___!',
-      answer: 'right',
-      hint: 'Think of H for Hot food steaming in a bowl.',
     },
   },
   {

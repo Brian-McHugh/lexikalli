@@ -260,28 +260,6 @@ const BUILTIN_SVGS = {
     </svg>
   `,
 
-  'angry-hungry': () => `
-    <svg viewBox="0 0 420 170" class="mnemonic-svg" role="img" aria-label="Visual trick: angry has sharp eyebrows over a big A with zero H; hungry has a steaming bowl of hot soup puffing H">
-      ${FRAME_DIVIDER}
-      <!-- LEFT: ANGRY (sharp brows + open A, no H) -->
-      <rect x="16" y="16" width="178" height="138" rx="14" fill="var(--ill-terra-soft)"/>
-      <text x="105" y="38" text-anchor="middle" font-size="10.2" font-weight="700" letter-spacing="0.8" fill="var(--ill-terra)">NO "H" · OPEN "A"</text>
-      <path d="M68 62 L96 72 M142 62 L114 72" stroke="var(--ill-terra)" stroke-width="4" stroke-linecap="round"/>
-      <text x="105" y="114" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-size="44" font-weight="800" fill="var(--ill-ink)">A</text>
-      <text x="105" y="138" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ill-terra)">zero breathy air</text>
-
-      <!-- RIGHT: HUNGRY (steaming bowl of Hot soup + H steam) -->
-      <rect x="226" y="16" width="178" height="138" rx="14" fill="var(--ill-sage-soft)"/>
-      <text x="315" y="38" text-anchor="middle" font-size="10.2" font-weight="700" letter-spacing="0.8" fill="var(--ill-sage)">"H" = HOT SOUP</text>
-      <!-- Steam curls + big H -->
-      <path d="M292 78 Q286 66 294 56 M338 78 Q332 66 340 56" fill="none" stroke="var(--ill-sage)" stroke-width="2.5" stroke-linecap="round"/>
-      <text x="315" y="76" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-size="26" font-weight="800" fill="var(--ill-sage)">H</text>
-      <!-- Soup bowl -->
-      <path d="M276 88 H354 C352 114 334 118 315 118 C296 118 278 114 276 88 Z" fill="var(--ill-paper)" stroke="var(--ill-ink)" stroke-width="2.5"/>
-      <text x="315" y="138" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ill-sage)">warm puff on palm</text>
-    </svg>
-  `,
-
   'word-world': () => `
     <svg viewBox="0 0 420 170" class="mnemonic-svg" role="img" aria-label="Visual trick: word is a smooth speech bubble; world has a spinning globe tilted on a curved L axis">
       ${FRAME_DIVIDER}
