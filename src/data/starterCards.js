@@ -299,9 +299,9 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'tear (cry) vs. tear (rip)',
     tagline: 'Identical 4 letters, two opposite pronunciations — zero spelling clue!',
-    visualRule: 'tear (cry) = TEER (tears running into your EAR). tear (rip) = TAIR (like a BEAR ripping a fish).',
+    visualRule: 'tear (cry) = TEER (tears running into your EAR). tear (rip) = TAIR (like a BEAR ripping a tree).',
     frenchTrap:
-      'English loves heteronyms: identical spelling, different sounds by meaning! Anchor "tear" to the picture: crying tears run straight into your EAR ("TEER"), while a fierce BEAR tears apart a fish ("TAIR").',
+      'English loves heteronyms: identical spelling, different sounds by meaning! Anchor "tear" to the picture: crying tears run straight into your EAR ("TEER"), while a fierce BEAR tears apart tree branches ("TAIR").',
     left: {
       word: 'tear',
       annotated: 't[ear]',
@@ -325,13 +325,13 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'TAIR', stress: true }],
       partOfSpeech: 'verb (ripping)',
       frenchEquiv: 'déchirer',
-      hook: 'Picture a grizzly BEAR tearing apart a freshly caught fish → fierce, open TAIR (rhymes with "bear")!',
+      hook: 'Picture a grizzly BEAR tearing apart tree branches with its claws → fierce, open TAIR (rhymes with "bear")!',
       example: 'Careful not to [tear] the fragile wrapping paper.',
     },
     quiz: {
       sentence: 'How do you pronounce "tear" in "Don\'t tear the ticket"?',
       answer: 'right',
-      hint: 'Ripping = TAIR (rhymes with BEAR ripping a fish).',
+      hint: 'Ripping = TAIR (rhymes with BEAR ripping tree branches).',
     },
   },
   {
