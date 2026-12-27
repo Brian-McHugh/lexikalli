@@ -45,22 +45,22 @@ export const STARTER_CARDS = [
     photo: './images/cards/lose-loose.webp',
     isStarter: true,
     title: 'lose vs. loose',
-    tagline: 'Lost an "o" (verb) vs. two roomy "o" loops (adjective)',
-    visualRule: '1 "o" = lost it (/z/ buzz). 2 "o"s = extra slack (/s/ hiss).',
+    tagline: 'Loser scored 0 goals (one "o") vs. two roomy "o" loops (loose)',
+    visualRule: 'lOse = the loser scored 0 goals (one "o", /z/ buzz). lOOse = two roomy "o" loops (/s/ hiss).',
     frenchTrap:
-      'Think of French single "s" between vowels sounding like /z/: a single "o" gives you buzzing "lose" (/luːz/). Add a second "o" for space and it hisses like a snake: "loose" (/luːs/).',
+      'Picture a 4–0 soccer scoreboard: the loser had zero goals, representing the single "o" in "lose" (/luːz/, buzzing like a French single "s" between vowels). Add a second roomy "o" for extra slack and it hisses like a snake: "loose" (/luːs/).',
     left: {
       word: 'lose',
       annotated: 'l[o]se',
       phonetic: 'LOOZ',
       ipa: '/luːz/',
-      photoCaption: '1 "o" = lost it (/z/)',
-      speechCue: 'verb meaning to misplace, pronounced /luːz/ ending in a clear voiced z sound',
+      photoCaption: 'Loser = 0 goals (one "o")',
+      speechCue: 'verb meaning to misplace or not win, pronounced /luːz/ ending in a clear voiced z sound',
       syllables: [{ text: 'looz', stress: true }],
       partOfSpeech: 'verb',
       frenchEquiv: 'perdre',
-      hook: 'It literally LOST its extra "o" — and buzzes with a Z.',
-      example: 'Try not to [lose] your keys before the flight.',
+      hook: 'Look at the 4–0 soccer scoreboard: the loser scored 0 goals — representing the single letter "o" in lose!',
+      example: 'You don\'t want to [lose] a match 4–0 — or [lose] your keys!',
     },
     right: {
       word: 'loose',
@@ -78,7 +78,7 @@ export const STARTER_CARDS = [
     quiz: {
       sentence: 'Careful — your shoelace came ___ on the stairs!',
       answer: 'right',
-      hint: 'Picture two roomy "o" loops with extra slack.',
+      hint: 'Picture two roomy "o" loops for loose — while "lose" has just one "o" like the loser\'s 0 goals on the scoreboard.',
     },
   },
   {
