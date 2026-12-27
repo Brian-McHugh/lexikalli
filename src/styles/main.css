@@ -28,6 +28,9 @@
   --gold-light: #b67d1e;
   --gold-soft-light: #fbf4e4;
 
+  --plum-light: #6d3b7d;
+  --plum-soft-light: #f4ecf8;
+
   --danger-light: #b93824;
   --danger-soft-light: #fcebe8;
 
@@ -59,6 +62,9 @@
   --gold-dark: #e5b75e;
   --gold-soft-dark: #332a19;
 
+  --plum-dark: #cfa0e2;
+  --plum-soft-dark: #2e2036;
+
   --danger-dark: #f28472;
   --danger-soft-dark: #381e1a;
 
@@ -86,6 +92,8 @@
   --sage-soft: var(--sage-soft-light);
   --gold: var(--gold-light);
   --gold-soft: var(--gold-soft-light);
+  --plum: var(--plum-light);
+  --plum-soft: var(--plum-soft-light);
   --danger: var(--danger-light);
   --danger-soft: var(--danger-soft-light);
 
@@ -143,6 +151,8 @@
     --sage-soft: var(--sage-soft-dark);
     --gold: var(--gold-dark);
     --gold-soft: var(--gold-soft-dark);
+    --plum: var(--plum-dark);
+    --plum-soft: var(--plum-soft-dark);
     --danger: var(--danger-dark);
     --danger-soft: var(--danger-soft-dark);
     --shadow-card: var(--shadow-card-dark);
@@ -169,6 +179,8 @@
     --sage-soft: light-dark(var(--sage-soft-light), var(--sage-soft-dark));
     --gold: light-dark(var(--gold-light), var(--gold-dark));
     --gold-soft: light-dark(var(--gold-soft-light), var(--gold-soft-dark));
+    --plum: light-dark(var(--plum-light), var(--plum-dark));
+    --plum-soft: light-dark(var(--plum-soft-light), var(--plum-soft-dark));
     --danger: light-dark(var(--danger-light), var(--danger-dark));
     --danger-soft: light-dark(var(--danger-soft-light), var(--danger-soft-dark));
   }
@@ -846,6 +858,11 @@ svg {
   color: var(--gold);
 }
 
+.cat-homophone {
+  background: var(--plum-soft);
+  color: var(--plum);
+}
+
 .cat-request {
   background: var(--bg-subtle);
   color: var(--ink-muted);
@@ -949,6 +966,12 @@ svg {
   pointer-events: none;
 }
 
+.photo-captions.has-third {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.3rem;
+  padding: 1.4rem 0.35rem 0.42rem;
+}
+
 .photo-cap {
   justify-self: center;
   max-inline-size: 100%;
@@ -967,12 +990,21 @@ svg {
   overflow-wrap: break-word;
 }
 
+.photo-captions.has-third .photo-cap {
+  padding: 0.18rem 0.42rem;
+  font-size: 0.65rem;
+}
+
 .photo-cap.cap-left {
   border-left: 3px solid #84aef8;
 }
 
 .photo-cap.cap-right {
   border-left: 3px solid #f0866e;
+}
+
+.photo-cap.cap-third {
+  border-left: 3px solid #74c69d;
 }
 
 @container (max-width: 350px) {
@@ -984,6 +1016,16 @@ svg {
   .photo-cap {
     padding: 0.18rem 0.46rem;
     font-size: 0.66rem;
+  }
+
+  .photo-captions.has-third {
+    gap: 0.22rem;
+    padding: 1.15rem 0.25rem 0.34rem;
+  }
+
+  .photo-captions.has-third .photo-cap {
+    padding: 0.15rem 0.32rem;
+    font-size: 0.6rem;
   }
 }
 
@@ -1150,6 +1192,19 @@ svg {
   .word-pair-row.has-pair {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
+
+  .word-pair-row.has-third {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+
+  .word-pair-row.has-third .word-pill {
+    padding: 0.5rem 0.5rem;
+  }
+
+  .word-pair-row.has-third .word-display {
+    font-size: clamp(0.92rem, 3.7cqi, 1.12rem);
+  }
 }
 
 .word-pill {
@@ -1172,6 +1227,11 @@ svg {
 .word-pill.side-right.is-speaking {
   border-color: var(--terracotta);
   background: var(--terracotta-soft);
+}
+
+.word-pill.side-third.is-speaking {
+  border-color: var(--sage);
+  background: var(--sage-soft);
 }
 
 .word-pill-top {
@@ -1230,6 +1290,11 @@ svg {
   color: var(--terracotta);
 }
 
+.side-third .hl-mark {
+  background: color-mix(in srgb, var(--sage) 17%, transparent);
+  color: var(--sage);
+}
+
 .silent-mark {
   position: relative;
   opacity: 0.45;
@@ -1278,6 +1343,10 @@ svg {
 
 .side-right .stress-bar.is-stress {
   background: var(--terracotta);
+}
+
+.side-third .stress-bar.is-stress {
+  background: var(--sage);
 }
 
 .card-rule {
@@ -1543,11 +1612,27 @@ dialog.modal[open]:where(:not([data-closing])) {
 
 @container (min-width: 540px) {
   .detail-sides.has-pair {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+@container (min-width: 620px) {
+  .detail-sides.has-third {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.7rem;
+  }
+
+  .detail-sides.has-third .anatomy-box {
+    padding: 0.85rem 0.9rem;
+  }
+
+  .detail-sides.has-third .anatomy-word {
+    font-size: 1.45rem;
   }
 }
 
 .anatomy-box {
+  min-inline-size: 0;
   padding: 1rem 1.05rem;
   border-radius: var(--radius-md);
   background: var(--bg-subtle);
@@ -1566,6 +1651,11 @@ dialog.modal[open]:where(:not([data-closing])) {
 .anatomy-box.side-right.is-speaking {
   border-color: var(--terracotta);
   background: var(--terracotta-soft);
+}
+
+.anatomy-box.side-third.is-speaking {
+  border-color: var(--sage);
+  background: var(--sage-soft);
 }
 
 .anatomy-header {
@@ -1598,6 +1688,10 @@ dialog.modal[open]:where(:not([data-closing])) {
 
 .side-right .anatomy-fr {
   color: var(--terracotta);
+}
+
+.side-third .anatomy-fr {
+  color: var(--sage);
 }
 
 .sound-strip {
@@ -1680,6 +1774,10 @@ dialog.modal[open]:where(:not([data-closing])) {
 
 .side-right .example-em {
   text-decoration-color: var(--terracotta);
+}
+
+.side-third .example-em {
+  text-decoration-color: var(--sage);
 }
 
 .french-trap-box {

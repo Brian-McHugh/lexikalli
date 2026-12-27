@@ -561,6 +561,8 @@ export function renderCardVisual(card, { eager = false } = {}) {
   if (card.photo) {
     const leftCap = card.left?.photoCaption ? escapeXml(card.left.photoCaption) : '';
     const rightCap = card.right?.photoCaption ? escapeXml(card.right.photoCaption) : '';
+    const thirdCap = card.third?.photoCaption ? escapeXml(card.third.photoCaption) : '';
+    const hasThird = Boolean(card.third?.word);
     const loadingAttr = eager ? 'eager' : 'lazy';
     const fetchPriorityAttr = eager ? ' fetchpriority="high"' : '';
     return `
@@ -575,11 +577,12 @@ export function renderCardVisual(card, { eager = false } = {}) {
           decoding="async"${fetchPriorityAttr}
         />
         ${
-          leftCap || rightCap
+          leftCap || rightCap || thirdCap
             ? `
-          <figcaption class="photo-captions" aria-hidden="true">
+          <figcaption class="photo-captions ${hasThird ? 'has-third' : ''}" aria-hidden="true">
             ${leftCap ? `<span class="photo-cap cap-left">${leftCap}</span>` : '<span></span>'}
             ${rightCap ? `<span class="photo-cap cap-right">${rightCap}</span>` : '<span></span>'}
+            ${hasThird ? (thirdCap ? `<span class="photo-cap cap-third">${thirdCap}</span>` : '<span></span>') : ''}
           </figcaption>
         `
             : ''

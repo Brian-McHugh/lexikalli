@@ -182,7 +182,7 @@ async function main() {
   const jobs = [];
   for (const slow of speeds) {
     for (const card of STARTER_CARDS) {
-      for (const sideKey of ['left', 'right']) {
+      for (const sideKey of ['left', 'right', 'third']) {
         const side = card[sideKey];
         if (!side?.word) continue;
         jobs.push({ card, sideKey, side, slow });

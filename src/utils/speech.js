@@ -567,17 +567,31 @@ export function speakWord(
 }
 
 /**
- * Speak Word A, pause cleanly, then speak Word B with synchronized left/right phase highlights.
- * Prefetches Word B while Word A is playing so the contrast gap stays crisp!
+ * Speak 2 or 3 words sequentially with crisp pauses and synchronized phase highlights.
+ * Supports both compareWords(itemA, itemB, opts) and compareWords([itemA, itemB, itemC], opts).
+ * Prefetches upcoming clips in parallel so contrast gaps stay tight!
  */
-export function compareWords(
-  itemA,
-  itemB,
-  { rate = 0.92, accent = 'en-US', voiceSettings = null, onLoading, onPhase, onEnd, onError } = {}
-) {
-  const wordA = typeof itemA === 'string' ? itemA : itemA?.word || '';
-  const wordB = typeof itemB === 'string' ? itemB : itemB?.word || '';
-  if (!wordA) {
+export function compareWords(firstArg, secondArg, thirdArg) {
+  let rawItems;
+  let opts;
+  if (Array.isArray(firstArg)) {
+    rawItems = firstArg.filter(Boolean);
+    opts = secondArg || {};
+  } else {
+    rawItems = [firstArg, secondArg].filter(Boolean);
+    opts = thirdArg || {};
+  }
+
+  const { rate = 0.92, accent = 'en-US', voiceSettings = null, onLoading, onPhase, onEnd, onError } = opts;
+  const items = rawItems
+    .map((it, idx) => {
+      const word = typeof it === 'string' ? it : it?.word || '';
+      const phase = (typeof it === 'object' && it?.side) || (idx === 0 ? 'left' : idx === 1 ? 'right' : 'third');
+      return { raw: it, word, phase };
+    })
+    .filter((x) => Boolean(x.word));
+
+  if (!items.length) {
     onEnd?.();
     return false;
   }
@@ -595,57 +609,58 @@ export function compareWords(
         (voiceSettings?.engine === 'gemini' && Boolean(voiceSettings?.apiKey)) ||
         getBundledClipCount() > 0;
 
-      let bufA = null;
-      let bufBPromise = null;
+      const bufferPromises = items.map(() => Promise.resolve(null));
       let geminiFailed = false;
 
       if (wantsGeminiOrBundle) {
         onLoading?.(true);
-        // Kick off both fetches in parallel so Word B is ready immediately after Word A finishes!
-        const pA = resolveAudioBuffer(itemA, { slow, accent, voiceSettings, signal: controller.signal });
-        bufBPromise = wordB
-          ? resolveAudioBuffer(itemB, { slow, accent, voiceSettings, signal: controller.signal }).catch(() => null)
-          : Promise.resolve(null);
+        // Kick off all fetches in parallel so follow-up words play immediately after Word 1!
+        for (let i = 0; i < items.length; i++) {
+          const p = resolveAudioBuffer(items[i].raw, {
+            slow,
+            accent,
+            voiceSettings,
+            signal: controller.signal,
+          });
+          bufferPromises[i] = i === 0 ? p : p.catch(() => null);
+        }
 
         try {
-          bufA = await pA;
+          const firstBuf = await bufferPromises[0];
+          bufferPromises[0] = Promise.resolve(firstBuf);
         } catch (err) {
           if (err?.name === 'AbortError' || seq !== playSeq) return;
           geminiFailed = true;
+          bufferPromises[0] = Promise.resolve(null);
           onError?.(err?.message || 'Gemini voice error — falling back to browser voice.');
         } finally {
           onLoading?.(false);
         }
       }
 
-      if (seq !== playSeq) return;
-      onPhase?.('left');
-      if (bufA) {
-        await playWavClip(bufA, seq);
-      } else {
-        const browserWordA = (typeof itemA === 'object' && itemA?.browserSpeechText) || wordA;
-        await speakWithBrowser(browserWordA, { rate, accent, seq });
-      }
+      for (let i = 0; i < items.length; i++) {
+        if (seq !== playSeq) return;
+        const { raw, word, phase } = items[i];
+        const buf = !geminiFailed ? await bufferPromises[i] : null;
+        if (seq !== playSeq) return;
 
-      if (!wordB || seq !== playSeq) return;
-      onPhase?.('pause');
-      await new Promise((r) => {
-        compareTimer = setTimeout(() => {
-          compareTimer = null;
-          r();
-        }, 480);
-      });
+        onPhase?.(phase);
+        if (buf) {
+          await playWavClip(buf, seq);
+        } else {
+          const browserWord = (typeof raw === 'object' && raw?.browserSpeechText) || word;
+          await speakWithBrowser(browserWord, { rate, accent, seq });
+        }
 
-      if (seq !== playSeq) return;
-      const bufB = !geminiFailed && bufBPromise ? await bufBPromise : null;
-      if (seq !== playSeq) return;
-
-      onPhase?.('right');
-      if (bufB) {
-        await playWavClip(bufB, seq);
-      } else {
-        const browserWordB = (typeof itemB === 'object' && itemB?.browserSpeechText) || wordB;
-        await speakWithBrowser(browserWordB, { rate, accent, seq });
+        if (i < items.length - 1 && seq === playSeq) {
+          onPhase?.('pause');
+          await new Promise((r) => {
+            compareTimer = setTimeout(() => {
+              compareTimer = null;
+              r();
+            }, 460);
+          });
+        }
       }
     } catch (err) {
       if (err?.name !== 'AbortError') {

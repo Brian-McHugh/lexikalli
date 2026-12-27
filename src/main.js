@@ -135,6 +135,7 @@ function getFilteredCards() {
     const prog = getCardProgress(card.id);
     if (state.filter === 'spelling' && card.category !== 'spelling') return false;
     if (state.filter === 'pronunciation' && card.category !== 'pronunciation') return false;
+    if (state.filter === 'homophone' && card.category !== 'homophone') return false;
     if (state.filter === 'rule-breaker' && card.category !== 'rule-breaker') return false;
     if (state.filter === 'faux-ami' && card.category !== 'faux-ami') return false;
     if (state.filter === 'starred' && !prog.starred) return false;
@@ -156,6 +157,10 @@ function getFilteredCards() {
       card.right?.phonetic,
       card.right?.frenchEquiv,
       card.right?.hook,
+      card.third?.word,
+      card.third?.phonetic,
+      card.third?.frenchEquiv,
+      card.third?.hook,
     ]
       .filter(Boolean)
       .join(' ')
@@ -259,6 +264,7 @@ function updateCountsAndProgress() {
     all: total,
     spelling: all.filter((c) => c.category === 'spelling').length,
     pronunciation: all.filter((c) => c.category === 'pronunciation').length,
+    homophone: all.filter((c) => c.category === 'homophone').length,
     'rule-breaker': all.filter((c) => c.category === 'rule-breaker').length,
     'faux-ami': all.filter((c) => c.category === 'faux-ami').length,
     starred: all.filter((c) => getCardProgress(c.id).starred).length,
@@ -272,15 +278,37 @@ function updateCountsAndProgress() {
   });
 }
 
+function renderWordPill(card, sideKey, side, isSpeaking) {
+  const hasSoundMeta = Boolean(side?.phonetic || side?.ipa || side?.syllables?.length);
+  return `
+    <div class="word-pill side-${sideKey} ${isSpeaking ? 'is-speaking' : ''}" data-side-pill="${escapeHtml(card.id)}:${sideKey}">
+      <div class="word-pill-top">
+        <span class="word-display">${renderAnnotatedWord(side.annotated, side.word)}</span>
+        ${side.frenchEquiv ? `<span class="word-fr">${escapeHtml(side.frenchEquiv)}</span>` : ''}
+      </div>
+      ${
+        hasSoundMeta
+          ? `
+        <div class="word-phonetic-line">
+          <span class="phonetic-cue">${escapeHtml(side.phonetic || side.ipa || '')}</span>
+          ${renderStressSkyline(side.syllables)}
+        </div>
+      `
+          : ''
+      }
+    </div>
+  `;
+}
+
 function renderCardMarkup(card, idx = 0) {
   const prog = getCardProgress(card.id);
   const cat = getCategoryMeta(card.category);
   const hasPair = Boolean(card.right?.word);
+  const hasThird = Boolean(card.third?.word);
   const isPlayingThis = state.speakingCardId === card.id;
   const leftSpeaking = isPlayingThis && state.speakingSide === 'left';
   const rightSpeaking = isPlayingThis && state.speakingSide === 'right';
-  const leftHasSoundMeta = Boolean(card.left?.phonetic || card.left?.ipa || card.left?.syllables?.length);
-  const rightHasSoundMeta = Boolean(card.right?.phonetic || card.right?.ipa || card.right?.syllables?.length);
+  const thirdSpeaking = isPlayingThis && state.speakingSide === 'third';
   const ruleCopy = card.comment || card.visualRule || card.tagline || card.left?.hook || '';
   const showSecondaryTag = !card.isStarter && cat.id !== 'request';
 
@@ -334,46 +362,10 @@ function renderCardMarkup(card, idx = 0) {
         </button>
 
         <div class="card-body">
-          <div class="word-pair-row ${hasPair ? 'has-pair' : ''}">
-            <div class="word-pill side-left ${leftSpeaking ? 'is-speaking' : ''}" data-side-pill="${escapeHtml(card.id)}:left">
-              <div class="word-pill-top">
-                <span class="word-display">${renderAnnotatedWord(card.left.annotated, card.left.word)}</span>
-                ${card.left.frenchEquiv ? `<span class="word-fr">${escapeHtml(card.left.frenchEquiv)}</span>` : ''}
-              </div>
-              ${
-                leftHasSoundMeta
-                  ? `
-                <div class="word-phonetic-line">
-                  <span class="phonetic-cue">${escapeHtml(card.left.phonetic || card.left.ipa || '')}</span>
-                  ${renderStressSkyline(card.left.syllables)}
-                </div>
-              `
-                  : ''
-              }
-            </div>
-
-            ${
-              hasPair
-                ? `
-              <div class="word-pill side-right ${rightSpeaking ? 'is-speaking' : ''}" data-side-pill="${escapeHtml(card.id)}:right">
-                <div class="word-pill-top">
-                  <span class="word-display">${renderAnnotatedWord(card.right.annotated, card.right.word)}</span>
-                  ${card.right.frenchEquiv ? `<span class="word-fr">${escapeHtml(card.right.frenchEquiv)}</span>` : ''}
-                </div>
-                ${
-                  rightHasSoundMeta
-                    ? `
-                  <div class="word-phonetic-line">
-                    <span class="phonetic-cue">${escapeHtml(card.right.phonetic || card.right.ipa || '')}</span>
-                    ${renderStressSkyline(card.right.syllables)}
-                  </div>
-                `
-                    : ''
-                }
-              </div>
-            `
-                : ''
-            }
+          <div class="word-pair-row ${hasPair ? 'has-pair' : ''} ${hasThird ? 'has-third' : ''}">
+            ${renderWordPill(card, 'left', card.left, leftSpeaking)}
+            ${hasPair ? renderWordPill(card, 'right', card.right, rightSpeaking) : ''}
+            ${hasThird ? renderWordPill(card, 'third', card.third, thirdSpeaking) : ''}
           </div>
 
           <p class="card-rule ${ruleCopy ? '' : 'is-placeholder'}">
@@ -394,7 +386,7 @@ function renderCardMarkup(card, idx = 0) {
                   <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
                   <path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" stroke-linecap="round" />
                 </svg>
-                <span>${hasPair ? 'Hear Both' : 'Listen'}</span>
+                <span>${hasThird ? 'Hear All 3' : hasPair ? 'Hear Both' : 'Listen'}</span>
               </button>
             `
                 : '<span></span>'
@@ -471,7 +463,8 @@ function playCompareForCard(card) {
   }
 
   state.speakingCardId = card.id;
-  compareWords(toSpeechItem(card, 'left'), toSpeechItem(card, 'right'), {
+  const items = [toSpeechItem(card, 'left'), toSpeechItem(card, 'right'), toSpeechItem(card, 'third')].filter(Boolean);
+  compareWords(items, {
     accent: state.accent,
     voiceSettings: state.voiceSettings,
     onLoading: (loading) => {
@@ -479,7 +472,7 @@ function playCompareForCard(card) {
       updateSpeakingVisuals();
     },
     onPhase: (phase) => {
-      state.speakingSide = phase === 'left' || phase === 'right' ? phase : null;
+      state.speakingSide = phase === 'left' || phase === 'right' || phase === 'third' ? phase : null;
       updateSpeakingVisuals();
     },
     onError: (msg) => {
@@ -502,9 +495,8 @@ function playCompareForCard(card) {
 const detailDialog = document.getElementById('detail-dialog');
 
 function renderDetailSide(card, sideKey, side) {
-  const isRight = sideKey === 'right';
   return `
-    <div class="anatomy-box ${isRight ? 'side-right' : 'side-left'}" data-detail-side="${escapeHtml(card.id)}:${sideKey}">
+    <div class="anatomy-box side-${sideKey}" data-detail-side="${escapeHtml(card.id)}:${sideKey}">
       <div class="anatomy-header">
         <div>
           <div class="anatomy-word">${renderAnnotatedWord(side.annotated, side.word)}</div>
@@ -551,6 +543,7 @@ function openDetailModal(cardId) {
   const prog = getCardProgress(card.id);
   const cat = getCategoryMeta(card.category);
   const hasPair = Boolean(card.right?.word);
+  const hasThird = Boolean(card.third?.word);
   const idx = visible.findIndex((c) => c.id === cardId);
   const prevCard = idx > 0 ? visible[idx - 1] : null;
   const nextCard = idx >= 0 && idx < visible.length - 1 ? visible[idx + 1] : null;
@@ -585,7 +578,7 @@ function openDetailModal(cardId) {
           isSpeechSupported(state.voiceSettings)
             ? `
           <button type="button" class="btn btn-primary btn-sm" data-action="compare-audio" data-id="${escapeHtml(card.id)}">
-            ${hasPair ? '▶ Compare Both Sounds' : '▶ Listen to Word'}
+            ${hasThird ? '▶ Hear All 3' : hasPair ? '▶ Compare Both Sounds' : '▶ Listen to Word'}
           </button>
         `
             : ''
@@ -603,9 +596,10 @@ function openDetailModal(cardId) {
           : ''
       }
 
-      <div class="detail-sides ${hasPair ? 'has-pair' : ''}">
+      <div class="detail-sides ${hasPair ? 'has-pair' : ''} ${hasThird ? 'has-third' : ''}">
         ${renderDetailSide(card, 'left', card.left)}
         ${hasPair ? renderDetailSide(card, 'right', card.right) : ''}
+        ${hasThird ? renderDetailSide(card, 'third', card.third) : ''}
       </div>
 
       ${
@@ -804,9 +798,13 @@ studioForm.addEventListener('submit', (e) => {
 // ============================================================================
 
 function isHomophoneCard(card) {
+  if (card.category === 'homophone') return true;
   const lp = (card.left?.phonetic || '').trim().toLowerCase();
   const rp = (card.right?.phonetic || '').trim().toLowerCase();
-  return Boolean(lp && rp && lp === rp);
+  const tp = (card.third?.phonetic || '').trim().toLowerCase();
+  if (!lp || !rp || lp !== rp) return false;
+  if (card.third?.word && tp && tp !== lp) return false;
+  return true;
 }
 
 function isHeteronymCard(card) {
@@ -867,7 +865,8 @@ function buildQuizQuestions() {
     }
 
     if (type === 'audio') {
-      const targetSide = Math.random() < 0.5 ? 'left' : 'right';
+      const sides = card.third?.word ? ['left', 'right', 'third'] : ['left', 'right'];
+      const targetSide = sides[Math.floor(Math.random() * sides.length)];
       return {
         type: 'audio',
         card,
@@ -934,6 +933,7 @@ function renderQuizView() {
             <option value="unmastered" ${qState.poolFilter === 'unmastered' ? 'selected' : ''}>Needs practice (${practiceCount})</option>
             <option value="spelling" ${qState.poolFilter === 'spelling' ? 'selected' : ''}>Spelling Traps only</option>
             <option value="pronunciation" ${qState.poolFilter === 'pronunciation' ? 'selected' : ''}>Sound &amp; Stress only</option>
+            <option value="homophone" ${qState.poolFilter === 'homophone' ? 'selected' : ''}>Homophones only</option>
             <option value="rule-breaker" ${qState.poolFilter === 'rule-breaker' ? 'selected' : ''}>Rule-Breakers only</option>
             <option value="faux-ami" ${qState.poolFilter === 'faux-ami' ? 'selected' : ''}>Faux Amis only</option>
           </select>
@@ -992,6 +992,7 @@ function renderQuizView() {
   // Active question
   const q = qState.questions[qState.index];
   const card = q.card;
+  const hasThird = Boolean(card.third?.word);
   const isAnswered = qState.answered !== null;
   const isCorrect = qState.answered === q.answer;
 
@@ -1011,7 +1012,7 @@ function renderQuizView() {
       </div>
 
       <div class="quiz-prompt-box">
-        <span class="quiz-prompt-kicker">${q.type === 'audio' ? 'Ear Check · Listen & Pick' : 'Visual Context · Pick the Right Twin'}</span>
+        <span class="quiz-prompt-kicker">${q.type === 'audio' ? 'Ear Check · Listen & Pick' : 'Visual Context · Pick the Right Word'}</span>
         ${
           q.type === 'audio'
             ? `
@@ -1027,13 +1028,22 @@ function renderQuizView() {
         }
       </div>
 
-      <div class="quiz-choices">
+      <div class="quiz-choices ${hasThird ? 'has-third' : ''}">
         <button type="button" class="quiz-choice-btn ${choiceClass('left')}" data-quiz-choice="left" ${isAnswered ? 'disabled' : ''}>
           ${renderQuizChoiceContent(card, 'left', q.type, isAnswered)}
         </button>
         <button type="button" class="quiz-choice-btn ${choiceClass('right')}" data-quiz-choice="right" ${isAnswered ? 'disabled' : ''}>
           ${renderQuizChoiceContent(card, 'right', q.type, isAnswered)}
         </button>
+        ${
+          hasThird
+            ? `
+          <button type="button" class="quiz-choice-btn ${choiceClass('third')}" data-quiz-choice="third" ${isAnswered ? 'disabled' : ''}>
+            ${renderQuizChoiceContent(card, 'third', q.type, isAnswered)}
+          </button>
+        `
+            : ''
+        }
       </div>
 
       ${
@@ -1051,7 +1061,7 @@ function renderQuizView() {
             <span>${isCorrect ? 'Spot on!' : `Close — the right pick is "${escapeHtml(card[q.answer].word)}"${isHeteronymCard(card) && card[q.answer].phonetic ? ` (${escapeHtml(card[q.answer].phonetic)})` : ''}`}</span>
             ${
               isSpeechSupported(state.voiceSettings)
-                ? `<button type="button" class="speak-btn" data-action="compare-audio" data-id="${escapeHtml(card.id)}">▶ Hear Both</button>`
+                ? `<button type="button" class="speak-btn" data-action="compare-audio" data-id="${escapeHtml(card.id)}">▶ ${hasThird ? 'Hear All 3' : 'Hear Both'}</button>`
                 : ''
             }
           </div>
@@ -1127,7 +1137,7 @@ function syncVoicePill() {
   const geminiActive = vs.engine === 'gemini' && Boolean(vs.apiKey);
   const bundled = getBundledClipCount();
   const totalStarterClips = STARTER_CARDS.reduce(
-    (sum, c) => sum + (c.left?.word ? 1 : 0) + (c.right?.word ? 1 : 0),
+    (sum, c) => sum + (c.left?.word ? 1 : 0) + (c.right?.word ? 1 : 0) + (c.third?.word ? 1 : 0),
     0
   );
   pill.classList.toggle('is-gemini', geminiActive || bundled > 0);
