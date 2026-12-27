@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>LexiKalli — Visual English Spelling &amp; Pronunciation Studio</title>
+    <meta
+      name="description"
+      content="Visual memory tricks, syllable stress skylines, and spoken audio contrast cards for tricky English spellings, pronunciations, and French faux amis."
+    />
+
+    <!-- Theme & FOUC prevention (Modern Web Guidance) -->
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        var savedScheme = localStorage.getItem('lexikalli:color-scheme');
+        if (savedScheme === 'light' || savedScheme === 'dark') {
+          document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+        }
+      } catch (e) {}
+    </script>
+
+    <!-- PWA & Apple iOS Home Screen support -->
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="LexiKalli" />
+    <meta name="theme-color" content="#FAF6F0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#171614" media="(prefers-color-scheme: dark)" />
+
+    <!-- Editorial typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..800;1,9..144,500&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to cards</a>
+
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="#top" class="brand" id="brand-home" aria-label="LexiKalli home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
+              <rect width="36" height="36" rx="9" fill="var(--cobalt)" />
+              <path d="M7.5 11.5C11 7.6 14.8 6.4 18 6.4C21.2 6.4 25 7.6 28.5 11.5" stroke="#F4D3A1" stroke-width="1.8" stroke-linecap="round" />
+              <circle cx="18" cy="10.8" r="2.2" fill="var(--terracotta)" />
+              <path d="M9.5 16V27H16.2" stroke="#FAF6F0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M20 16V27M27.2 16L21.2 21.8L27.5 27" stroke="#FAF6F0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="16.2" cy="27" r="1.4" fill="var(--terracotta)" />
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">LexiKalli</span>
+            <span class="brand-sub">Visual English Notebook</span>
+          </span>
+        </a>
+
+        <nav class="primary-nav" aria-label="Main views">
+          <button type="button" class="nav-tab is-active" id="nav-explore" data-view="explore" aria-current="page">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="4" width="8" height="7" rx="1.5" />
+              <rect x="13" y="4" width="8" height="7" rx="1.5" />
+              <rect x="3" y="13" width="8" height="7" rx="1.5" />
+              <rect x="13" y="13" width="8" height="7" rx="1.5" />
+            </svg>
+            <span>Cards</span>
+          </button>
+          <button type="button" class="nav-tab" id="nav-quiz" data-view="quiz">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M9 11l3 3L22 4" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" stroke-linecap="round" />
+            </svg>
+            <span>Practice</span>
+          </button>
+        </nav>
+
+        <div class="header-actions">
+          <button type="button" class="btn btn-primary btn-add" id="btn-open-studio">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+            </svg>
+            <span>Add Card</span>
+          </button>
+          <button type="button" class="btn btn-ghost icon-only" id="btn-open-settings" aria-label="Deck settings, theme, and sharing">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" class="app-main">
+      <!-- EXPLORE VIEW -->
+      <section id="view-explore" class="view-section" aria-label="Visual card deck">
+        <div class="hero-band">
+          <div class="hero-copy">
+            <h1 class="hero-title">See the trick, hear the difference.</h1>
+            <p class="hero-lead">
+              Hand-crafted visual cues and spoken contrasts for English spellings, pronunciations, and French <em>faux amis</em>.
+            </p>
+          </div>
+          <div class="progress-summary" aria-label="Mastery progress">
+            <div class="progress-top">
+              <span class="progress-label">Mastered</span>
+              <span class="progress-count" id="mastery-count">0 / 16</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="16" aria-valuenow="0" id="mastery-bar">
+              <div class="progress-fill" id="mastery-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls-bar" role="region" aria-label="Search and filter cards">
+          <div class="search-field">
+            <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <path d="M21 21l-4.35-4.35" stroke-linecap="round" />
+            </svg>
+            <label for="search-input" class="visually-hidden">Search words, French equivalents, or memory hooks</label>
+            <input
+              type="search"
+              id="search-input"
+              placeholder="Search words, French clues, sounds…"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+          </div>
+
+          <div class="filter-strip" id="filter-chips" role="group" aria-label="Filter deck by category">
+            <button type="button" class="chip is-active" data-filter="all" aria-pressed="true">All <span class="chip-n" data-count="all"></span></button>
+            <button type="button" class="chip" data-filter="spelling" aria-pressed="false">Spelling <span class="chip-n" data-count="spelling"></span></button>
+            <button type="button" class="chip" data-filter="pronunciation" aria-pressed="false">Pronunciation <span class="chip-n" data-count="pronunciation"></span></button>
+            <button type="button" class="chip" data-filter="faux-ami" aria-pressed="false">Faux Amis <span class="chip-n" data-count="faux-ami"></span></button>
+            <button type="button" class="chip" data-filter="starred" aria-pressed="false">★ Starred <span class="chip-n" data-count="starred"></span></button>
+            <button type="button" class="chip" data-filter="unmastered" aria-pressed="false">To Practice <span class="chip-n" data-count="unmastered"></span></button>
+            <button type="button" class="chip" data-filter="custom" aria-pressed="false">My Cards <span class="chip-n" data-count="custom"></span></button>
+          </div>
+        </div>
+
+        <div id="cards-grid" class="cards-grid" aria-live="polite"></div>
+
+        <div id="empty-state" class="empty-state" hidden>
+          <p class="empty-title">No cards match that filter yet.</p>
+          <p class="empty-sub">Clear your search or add a brand-new visual trick to the deck.</p>
+          <div class="empty-actions">
+            <button type="button" class="btn btn-secondary" id="btn-reset-filters">Show All Cards</button>
+            <button type="button" class="btn btn-primary" id="btn-empty-add">+ Add Custom Card</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PRACTICE / QUIZ VIEW -->
+      <section id="view-quiz" class="view-section" hidden aria-label="Interactive practice quiz">
+        <div class="quiz-shell" id="quiz-container"></div>
+      </section>
+    </main>
+
+    <!-- Mobile bottom navigation bar (iPhone friendly with safe-area padding) -->
+    <nav class="mobile-tabbar" aria-label="Mobile navigation">
+      <button type="button" class="mobile-tab is-active" data-view="explore" aria-current="page">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="4" width="8" height="7" rx="1.5" />
+          <rect x="13" y="4" width="8" height="7" rx="1.5" />
+          <rect x="3" y="13" width="8" height="7" rx="1.5" />
+          <rect x="13" y="13" width="8" height="7" rx="1.5" />
+        </svg>
+        <span>Cards</span>
+      </button>
+      <button type="button" class="mobile-tab" data-view="quiz">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M9 11l3 3L22 4" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" stroke-linecap="round" />
+        </svg>
+        <span>Practice</span>
+      </button>
+      <button type="button" class="mobile-tab mobile-tab-add" id="mobile-btn-add">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+        </svg>
+        <span>Add</span>
+      </button>
+      <button type="button" class="mobile-tab" id="mobile-btn-settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+        <span>Deck</span>
+      </button>
+    </nav>
+
+    <!-- DIALOG 1: FOCUS CARD DETAIL -->
+    <dialog id="detail-dialog" class="modal modal-wide" closedby="any" aria-labelledby="detail-title">
+      <div id="detail-content" class="detail-shell"></div>
+    </dialog>
+
+    <!-- DIALOG 2: ADD / EDIT CARD STUDIO -->
+    <dialog id="studio-dialog" class="modal modal-wide" closedby="any" aria-labelledby="studio-title">
+      <div class="modal-header">
+        <div>
+          <h1 id="studio-title" class="modal-title">Add a Visual Card</h1>
+          <p class="modal-subtitle">Create a new spelling, pronunciation, or faux-ami trick in seconds.</p>
+        </div>
+        <button type="button" class="btn btn-ghost icon-only modal-close" data-close-dialog="studio-dialog" aria-label="Close card studio">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="studio-form" class="studio-form" novalidate>
+        <input type="hidden" id="field-id" name="id" />
+
+        <!-- Live Visual Preview -->
+        <div class="studio-preview-box" aria-live="polite">
+          <span class="preview-kicker">Live Visual Preview</span>
+          <div id="studio-live-preview" class="studio-live-preview"></div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="field-category">Trap Type</label>
+            <select id="field-category" name="category">
+              <option value="spelling">Spelling Trap</option>
+              <option value="pronunciation">Sound &amp; Stress</option>
+              <option value="faux-ami">Faux Ami (FR ↔ EN)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="field-template">Visual Artwork Style</label>
+            <select id="field-template" name="illustration"></select>
+          </div>
+        </div>
+
+        <fieldset class="word-fieldset">
+          <legend>Word A (Primary)</legend>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="field-left-word">Word A <span aria-hidden="true">*</span></label>
+              <span id="left-word-hint" class="field-hint">Tip: wrap tricky letters in [brackets] like l[o]se, or [~p] for silent letters</span>
+              <input
+                type="text"
+                id="field-left-word"
+                name="leftAnnotated"
+                required
+                placeholder="e.g. l[o]se or di[VER]gence"
+                aria-describedby="left-word-hint"
+                data-error="left-word-error"
+                autofocus
+              />
+              <div id="left-word-error" class="error-msg">
+                <span role="img" aria-label="Error">!</span> Please enter the first English word.
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="field-left-phonetic">Sound &amp; Stress Cue</label>
+              <span id="left-phonetic-hint" class="field-hint">UPPERCASE syllables render as tall stress towers (e.g. die-VUR-jəns)</span>
+              <input
+                type="text"
+                id="field-left-phonetic"
+                name="leftPhonetic"
+                placeholder="e.g. LOOZ or die-VUR-jəns"
+                aria-describedby="left-phonetic-hint"
+              />
+            </div>
+
+            <div class="field">
+              <label for="field-left-fr">French Meaning</label>
+              <input type="text" id="field-left-fr" name="leftFrench" placeholder="e.g. perdre" />
+            </div>
+
+            <div class="field">
+              <label for="field-left-pos">Part of Speech</label>
+              <input type="text" id="field-left-pos" name="leftPos" placeholder="e.g. verb, noun, adj." />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="field-left-hook">Visual Memory Trick for Word A <span aria-hidden="true">*</span></label>
+            <input
+              type="text"
+              id="field-left-hook"
+              name="leftHook"
+              required
+              placeholder="e.g. Literally LOST its extra 'o' — buzzes with Z."
+              data-error="left-hook-error"
+            />
+            <div id="left-hook-error" class="error-msg">
+              <span role="img" aria-label="Error">!</span> Add a short memory hook so Word A sticks visually.
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="field-left-example">Example Sentence (optional)</label>
+            <input type="text" id="field-left-example" name="leftExample" placeholder="e.g. Try not to [lose] your keys." />
+          </div>
+        </fieldset>
+
+        <fieldset class="word-fieldset">
+          <legend>Word B (Contrast Pair — optional for single-word cards)</legend>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="field-right-word">Word B</label>
+              <span id="right-word-hint" class="field-hint">Use [brackets] to highlight the contrast letters (e.g. l[oo]se)</span>
+              <input
+                type="text"
+                id="field-right-word"
+                name="rightAnnotated"
+                placeholder="e.g. l[oo]se or di-[VORCE]"
+                aria-describedby="right-word-hint"
+              />
+            </div>
+
+            <div class="field">
+              <label for="field-right-phonetic">Sound &amp; Stress Cue</label>
+              <input type="text" id="field-right-phonetic" name="rightPhonetic" placeholder="e.g. LOOS or dih-VORS" />
+            </div>
+
+            <div class="field">
+              <label for="field-right-fr">French Meaning</label>
+              <input type="text" id="field-right-fr" name="rightFrench" placeholder="e.g. lâche / ample" />
+            </div>
+
+            <div class="field">
+              <label for="field-right-pos">Part of Speech</label>
+              <input type="text" id="field-right-pos" name="rightPos" placeholder="e.g. adjective" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="field-right-hook">Visual Memory Trick for Word B</label>
+            <input type="text" id="field-right-hook" name="rightHook" placeholder="e.g. Two roomy 'o' loops with extra slack." />
+          </div>
+
+          <div class="field">
+            <label for="field-right-example">Example Sentence (optional)</label>
+            <input type="text" id="field-right-example" name="rightExample" placeholder="e.g. My shoelace came [loose]." />
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="field-rule">One-Line Visual Rule</label>
+          <input type="text" id="field-rule" name="visualRule" placeholder="e.g. 1 'o' = lost it. 2 'o's = roomy &amp; loose." />
+        </div>
+
+        <div class="field">
+          <label for="field-trap">French Watch-Out Note (Piège en français — optional)</label>
+          <textarea id="field-trap" name="frenchTrap" rows="2" placeholder="Why does this trip up a French brain?"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="field-image">Optional Custom Sketch or Photo (from MacBook or iPhone)</label>
+          <span id="image-hint" class="field-hint">Snap a quick doodle or choose an image — auto-compressed to fit locally.</span>
+          <div class="image-upload-row">
+            <input type="file" id="field-image" accept="image/*" aria-describedby="image-hint" />
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-image" hidden>Remove image</button>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger-ghost" id="btn-delete-card" hidden>Delete Card</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-secondary" data-close-dialog="studio-dialog">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="btn-save-card">Save to Deck</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- DIALOG 3: DECK, THEME & SHARING SETTINGS -->
+    <dialog id="settings-dialog" class="modal" closedby="any" aria-labelledby="settings-title">
+      <div class="modal-header">
+        <div>
+          <h1 id="settings-title" class="modal-title">Deck &amp; Preferences</h1>
+          <p class="modal-subtitle">Share custom cards with Kalli, switch voice accent, or pin appearance.</p>
+        </div>
+        <button type="button" class="btn btn-ghost icon-only modal-close" data-close-dialog="settings-dialog" aria-label="Close deck preferences">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="settings-body">
+        <section class="settings-group">
+          <h2 class="settings-heading">Appearance</h2>
+          <div class="segmented" role="radiogroup" aria-label="Color scheme" id="theme-segmented">
+            <button type="button" class="seg-btn" data-theme="system" role="radio" aria-checked="true">
+              System <span id="system-theme-hint" class="seg-sub"></span>
+            </button>
+            <button type="button" class="seg-btn" data-theme="light" role="radio" aria-checked="false">Light</button>
+            <button type="button" class="seg-btn" data-theme="dark" role="radio" aria-checked="false">Dark</button>
+          </div>
+        </section>
+
+        <section class="settings-group">
+          <h2 class="settings-heading">Spoken English Accent</h2>
+          <div class="segmented" role="radiogroup" aria-label="English voice accent" id="accent-segmented">
+            <button type="button" class="seg-btn" data-accent="en-US" role="radio" aria-checked="true">US English</button>
+            <button type="button" class="seg-btn" data-accent="en-GB" role="radio" aria-checked="false">UK English</button>
+          </div>
+        </section>
+
+        <section class="settings-group">
+          <h2 class="settings-heading">Share &amp; Sync Between You and Kalli</h2>
+          <p class="settings-note">
+            Custom cards live in your browser right away. Send Kalli a one-tap share link (works via iMessage/WhatsApp!) or export/import JSON anytime.
+          </p>
+          <div class="settings-actions">
+            <button type="button" class="btn btn-primary" id="btn-share-pack">Copy Share Link for My Cards</button>
+            <button type="button" class="btn btn-secondary" id="btn-export-json">Export Deck (.json)</button>
+            <label class="btn btn-secondary file-btn" for="import-json-input">
+              Import Deck (.json)
+              <input type="file" id="import-json-input" accept="application/json,.json" class="visually-hidden" />
+            </label>
+            <button type="button" class="btn btn-ghost" id="btn-copy-github-snippet">Copy JS Snippet for GitHub Repo</button>
+          </div>
+        </section>
+
+        <section class="settings-group install-tip">
+          <h2 class="settings-heading">Pin to iPhone Home Screen</h2>
+          <p class="settings-note">
+            Open LexiKalli in Safari on iPhone, tap the <strong>Share</strong> icon, and choose <strong>Add to Home Screen</strong> for a full-screen offline pocket app.
+          </p>
+        </section>
+
+        <section class="settings-group settings-danger-row">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-progress">Reset Mastery Progress</button>
+        </section>
+      </div>
+    </dialog>
+
+    <!-- DIALOG 4: SHARED CARDS IMPORT PROMPT -->
+    <dialog id="share-import-dialog" class="modal" closedby="any" aria-labelledby="share-import-title">
+      <div class="modal-header">
+        <div>
+          <h1 id="share-import-title" class="modal-title">Shared Cards Received</h1>
+          <p class="modal-subtitle" id="share-import-subtitle">Someone shared visual tricks with you.</p>
+        </div>
+        <button type="button" class="btn btn-ghost icon-only modal-close" data-close-dialog="share-import-dialog" aria-label="Close shared cards prompt">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div id="share-import-list" class="share-import-list"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-dialog="share-import-dialog">Not Now</button>
+        <button type="button" class="btn btn-primary" id="btn-confirm-share-import" autofocus>Add to My Deck</button>
+      </div>
+    </dialog>
+
+    <!-- Toast announcement region -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

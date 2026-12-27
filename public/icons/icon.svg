@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#234B8E"/>
+  <rect x="28" y="28" width="456" height="456" rx="90" fill="#FAF6F0" fill-opacity="0.06" stroke="#FAF6F0" stroke-opacity="0.2" stroke-width="4"/>
+  <!-- Editorial stylized eye/spark + LK monogram -->
+  <path d="M96 154C144 102 204 82 256 82C308 82 368 102 416 154" stroke="#F4D3A1" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="256" cy="144" r="24" fill="#C84B31"/>
+  <circle cx="264" cy="136" r="7" fill="#FAF6F0"/>
+  <!-- Serif-inspired crisp L K paths -->
+  <path d="M126 218V386H224" stroke="#FAF6F0" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M276 218V386M386 218L296 306L390 386" stroke="#FAF6F0" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Accent terracotta dot -->
+  <circle cx="224" cy="386" r="14" fill="#C84B31"/>
+</svg>

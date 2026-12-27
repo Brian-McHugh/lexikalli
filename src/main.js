@@ -1,0 +1,1403 @@
+import './styles/main.css';
+import { CATEGORIES, CUSTOM_TEMPLATES, STARTER_CARDS } from './data/starterCards.js';
+import { renderCardVisual } from './visuals/illustrations.js';
+import {
+  buildShareUrl,
+  clearShareHash,
+  compressImageFile,
+  loadAccent,
+  loadColorSchemeOverride,
+  loadCustomCards,
+  loadProgress,
+  parseSyllables,
+  readSharedCardsFromHash,
+  saveAccent,
+  saveColorSchemeOverride,
+  saveCustomCards,
+  saveProgress,
+  stripAnnotations,
+} from './utils/storage.js';
+import { compareWords, isSpeechSupported, speakWord, stopSpeaking } from './utils/speech.js';
+import { closeDialogSmoothly, enhanceFormValidation, enhanceModalDialog } from './utils/dialogHelpers.js';
+
+// ============================================================================
+// Application State
+// ============================================================================
+
+const state = {
+  view: 'explore', // 'explore' | 'quiz'
+  filter: 'all',
+  search: '',
+  customCards: loadCustomCards(),
+  progress: loadProgress(),
+  accent: loadAccent(),
+  activeDetailId: null,
+  speakingCardId: null,
+  speakingSide: null, // 'left' | 'right' | null
+  studioImageData: '',
+  pendingDeleteConfirm: false,
+  pendingSharedCards: [],
+  quiz: {
+    phase: 'setup', // 'setup' | 'active' | 'summary'
+    mode: 'mixed', // 'mixed' | 'context' | 'audio'
+    poolFilter: 'all', // 'all' | 'unmastered' | 'spelling' | 'pronunciation' | 'faux-ami'
+    questions: [],
+    index: 0,
+    score: 0,
+    answered: null, // 'left' | 'right' | null
+    showHint: false,
+    missed: [],
+  },
+};
+
+// ============================================================================
+// Helpers
+// ============================================================================
+
+function escapeHtml(str = '') {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Renders annotated strings:
+ *   l[oo]se     -> l<mark class="hl-mark">oo</mark>se
+ *   recei[~p]t  -> recei<span class="silent-mark" title="Silent letter">p</span>t
+ */
+function renderAnnotatedWord(annotated = '', fallback = '') {
+  const src = annotated || fallback || '';
+  const escaped = escapeHtml(src);
+  return escaped
+    .replace(/\[~([^\]]+)\]/g, '<span class="silent-mark" title="Silent letter">$1</span>')
+    .replace(/\[([^\]]+)\]/g, '<span class="hl-mark">$1</span>');
+}
+
+function renderExampleSentence(example = '') {
+  const escaped = escapeHtml(example);
+  return escaped.replace(/\[([^\]]+)\]/g, '<span class="example-em">$1</span>');
+}
+
+function renderStressSkyline(syllables = []) {
+  if (!syllables || !syllables.length) return '';
+  const bars = syllables
+    .map((s) => {
+      const cls = s.stress ? 'stress-bar is-stress' : s.mid ? 'stress-bar is-mid' : 'stress-bar';
+      return `<span class="${cls}" title="${escapeHtml(s.text)}"></span>`;
+    })
+    .join('');
+  return `<span class="stress-skyline" aria-hidden="true">${bars}</span>`;
+}
+
+function getAllCards() {
+  // Put newly created custom cards right after the 2 signature starter pairs, or at top when custom filter active
+  const customById = new Map(state.customCards.map((c) => [c.id, c]));
+  const starters = STARTER_CARDS.map((c) => customById.get(c.id) || c);
+  const pureCustom = state.customCards.filter((c) => !STARTER_CARDS.some((s) => s.id === c.id));
+  return [...pureCustom, ...starters];
+}
+
+function getCardProgress(id) {
+  return state.progress[id] || { mastered: false, starred: false };
+}
+
+function getFilteredCards() {
+  const all = getAllCards();
+  const q = state.search.trim().toLowerCase();
+
+  return all.filter((card) => {
+    const prog = getCardProgress(card.id);
+    if (state.filter === 'spelling' && card.category !== 'spelling') return false;
+    if (state.filter === 'pronunciation' && card.category !== 'pronunciation') return false;
+    if (state.filter === 'faux-ami' && card.category !== 'faux-ami') return false;
+    if (state.filter === 'starred' && !prog.starred) return false;
+    if (state.filter === 'unmastered' && prog.mastered) return false;
+    if (state.filter === 'custom' && card.isStarter) return false;
+
+    if (!q) return true;
+    const haystack = [
+      card.title,
+      card.tagline,
+      card.visualRule,
+      card.frenchTrap,
+      card.left?.word,
+      card.left?.phonetic,
+      card.left?.frenchEquiv,
+      card.left?.hook,
+      card.right?.word,
+      card.right?.phonetic,
+      card.right?.frenchEquiv,
+      card.right?.hook,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+
+    return haystack.includes(q);
+  });
+}
+
+let toastTimer = null;
+function showToast(message) {
+  const toast = document.getElementById('toast');
+  if (!toast) return;
+  toast.textContent = message;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.hidden = true;
+  }, 3000);
+}
+
+async function copyToClipboard(text, successMsg) {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(successMsg);
+  } catch {
+    // Fallback for restricted contexts
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    showToast(successMsg);
+  }
+}
+
+// ============================================================================
+// Theme Management (Modern Web Guidance)
+// ============================================================================
+
+const darkMedia = window.matchMedia('(prefers-color-scheme: dark)');
+
+function applyColorScheme(mode) {
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (mode === 'light' || mode === 'dark') {
+    saveColorSchemeOverride(mode);
+    if (meta) meta.content = mode;
+  } else {
+    saveColorSchemeOverride(null);
+    if (meta) meta.content = 'light dark';
+  }
+  syncThemeControls();
+}
+
+function syncThemeControls() {
+  const override = loadColorSchemeOverride();
+  const active = override || 'system';
+  const hint = document.getElementById('system-theme-hint');
+  if (hint) {
+    hint.textContent = darkMedia.matches ? '(Dark)' : '(Light)';
+  }
+  document.querySelectorAll('#theme-segmented .seg-btn').forEach((btn) => {
+    btn.setAttribute('aria-checked', String(btn.dataset.theme === active));
+  });
+}
+
+darkMedia.addEventListener('change', syncThemeControls);
+window.addEventListener('storage', (e) => {
+  if (e.key === 'lexikalli:color-scheme') {
+    const val = loadColorSchemeOverride();
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) meta.content = val || 'light dark';
+    syncThemeControls();
+  }
+});
+
+// ============================================================================
+// Explore View Rendering
+// ============================================================================
+
+function updateCountsAndProgress() {
+  const all = getAllCards();
+  const total = all.length;
+  const masteredCount = all.filter((c) => getCardProgress(c.id).mastered).length;
+  const pct = total ? Math.round((masteredCount / total) * 100) : 0;
+
+  const countEl = document.getElementById('mastery-count');
+  const barEl = document.getElementById('mastery-bar');
+  const fillEl = document.getElementById('mastery-fill');
+  if (countEl) countEl.textContent = `${masteredCount} / ${total}`;
+  if (barEl) {
+    barEl.setAttribute('aria-valuemax', String(total));
+    barEl.setAttribute('aria-valuenow', String(masteredCount));
+  }
+  if (fillEl) fillEl.style.inlineSize = `${pct}%`;
+
+  const counts = {
+    all: total,
+    spelling: all.filter((c) => c.category === 'spelling').length,
+    pronunciation: all.filter((c) => c.category === 'pronunciation').length,
+    'faux-ami': all.filter((c) => c.category === 'faux-ami').length,
+    starred: all.filter((c) => getCardProgress(c.id).starred).length,
+    unmastered: all.filter((c) => !getCardProgress(c.id).mastered).length,
+    custom: all.filter((c) => !c.isStarter).length,
+  };
+
+  Object.entries(counts).forEach(([key, val]) => {
+    const badge = document.querySelector(`[data-count="${key}"]`);
+    if (badge) badge.textContent = String(val);
+  });
+}
+
+function renderCardMarkup(card) {
+  const prog = getCardProgress(card.id);
+  const cat = CATEGORIES[card.category] || CATEGORIES.spelling;
+  const hasPair = Boolean(card.right?.word);
+  const isPlayingThis = state.speakingCardId === card.id;
+  const leftSpeaking = isPlayingThis && state.speakingSide === 'left';
+  const rightSpeaking = isPlayingThis && state.speakingSide === 'right';
+
+  return `
+    <div class="card-slot">
+      <article class="lexi-card ${prog.mastered ? 'is-mastered' : ''}" data-card-id="${escapeHtml(card.id)}">
+        <div class="card-top-bar">
+          <div class="card-top-meta">
+            <span class="cat-tag cat-${escapeHtml(cat.id)}">${escapeHtml(cat.shortLabel)}</span>
+            ${!card.isStarter ? '<span class="custom-tag">Custom</span>' : ''}
+          </div>
+          <div class="card-top-actions">
+            <button
+              type="button"
+              class="mini-icon-btn ${prog.starred ? 'is-starred' : ''}"
+              data-action="toggle-star"
+              data-id="${escapeHtml(card.id)}"
+              aria-label="${prog.starred ? 'Remove star from' : 'Star'} ${escapeHtml(card.title)}"
+              aria-pressed="${prog.starred}"
+              title="Star for quick review"
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="${prog.starred ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="mini-icon-btn ${prog.mastered ? 'is-mastered' : ''}"
+              data-action="toggle-mastered"
+              data-id="${escapeHtml(card.id)}"
+              aria-label="${prog.mastered ? 'Unmark mastered for' : 'Mark mastered for'} ${escapeHtml(card.title)}"
+              aria-pressed="${prog.mastered}"
+              title="${prog.mastered ? 'Mastered!' : 'Mark as mastered'}"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="${prog.mastered ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+                <circle cx="12" cy="12" r="9.5" />
+                <path d="M8.5 12.2l2.4 2.4 4.8-5.1" stroke="${prog.mastered ? 'var(--surface)' : 'currentColor'}" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="card-visual-trigger"
+          data-action="open-detail"
+          data-id="${escapeHtml(card.id)}"
+          aria-label="Open visual breakdown for ${escapeHtml(card.title)}"
+        >
+          ${renderCardVisual(card)}
+        </button>
+
+        <div class="card-body">
+          <div class="word-pair-row ${hasPair ? 'has-pair' : ''}">
+            <div class="word-pill side-left ${leftSpeaking ? 'is-speaking' : ''}" data-side-pill="${escapeHtml(card.id)}:left">
+              <div class="word-pill-top">
+                <span class="word-display">${renderAnnotatedWord(card.left.annotated, card.left.word)}</span>
+                ${card.left.frenchEquiv ? `<span class="word-fr">${escapeHtml(card.left.frenchEquiv)}</span>` : ''}
+              </div>
+              <div class="word-phonetic-line">
+                <span class="phonetic-cue">${escapeHtml(card.left.phonetic || card.left.ipa || '')}</span>
+                ${renderStressSkyline(card.left.syllables)}
+              </div>
+            </div>
+
+            ${
+              hasPair
+                ? `
+              <div class="word-pill side-right ${rightSpeaking ? 'is-speaking' : ''}" data-side-pill="${escapeHtml(card.id)}:right">
+                <div class="word-pill-top">
+                  <span class="word-display">${renderAnnotatedWord(card.right.annotated, card.right.word)}</span>
+                  ${card.right.frenchEquiv ? `<span class="word-fr">${escapeHtml(card.right.frenchEquiv)}</span>` : ''}
+                </div>
+                <div class="word-phonetic-line">
+                  <span class="phonetic-cue">${escapeHtml(card.right.phonetic || card.right.ipa || '')}</span>
+                  ${renderStressSkyline(card.right.syllables)}
+                </div>
+              </div>
+            `
+                : ''
+            }
+          </div>
+
+          <p class="card-rule">${escapeHtml(card.visualRule || card.tagline || card.left.hook)}</p>
+
+          <div class="card-footer-actions">
+            ${
+              isSpeechSupported()
+                ? `
+              <button
+                type="button"
+                class="speak-btn ${isPlayingThis ? 'is-playing' : ''}"
+                data-action="compare-audio"
+                data-id="${escapeHtml(card.id)}"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" stroke-linecap="round" />
+                </svg>
+                <span>${hasPair ? 'Hear Both' : 'Listen'}</span>
+              </button>
+            `
+                : '<span></span>'
+            }
+            <button type="button" class="open-card-btn" data-action="open-detail" data-id="${escapeHtml(card.id)}">
+              <span>Full Trick</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+      </article>
+    </div>
+  `;
+}
+
+function renderExploreGrid() {
+  updateCountsAndProgress();
+  const grid = document.getElementById('cards-grid');
+  const empty = document.getElementById('empty-state');
+  const cards = getFilteredCards();
+
+  if (!cards.length) {
+    grid.innerHTML = '';
+    empty.hidden = false;
+    return;
+  }
+
+  empty.hidden = true;
+  grid.innerHTML = cards.map(renderCardMarkup).join('');
+}
+
+function updateSpeakingVisuals() {
+  document.querySelectorAll('[data-side-pill]').forEach((el) => {
+    const [cid, side] = el.dataset.sidePill.split(':');
+    el.classList.toggle('is-speaking', state.speakingCardId === cid && state.speakingSide === side);
+  });
+  document.querySelectorAll('[data-action="compare-audio"]').forEach((btn) => {
+    btn.classList.toggle('is-playing', state.speakingCardId === btn.dataset.id);
+  });
+  document.querySelectorAll('[data-detail-side]').forEach((box) => {
+    const [cid, side] = box.dataset.detailSide.split(':');
+    box.classList.toggle('is-speaking', state.speakingCardId === cid && state.speakingSide === side);
+  });
+}
+
+function playCompareForCard(card) {
+  if (!card) return;
+  if (state.speakingCardId === card.id) {
+    stopSpeaking();
+    state.speakingCardId = null;
+    state.speakingSide = null;
+    updateSpeakingVisuals();
+    return;
+  }
+
+  state.speakingCardId = card.id;
+  compareWords(card.left.word, card.right?.word || '', {
+    accent: state.accent,
+    onPhase: (phase) => {
+      state.speakingSide = phase === 'left' || phase === 'right' ? phase : null;
+      updateSpeakingVisuals();
+    },
+    onEnd: () => {
+      state.speakingCardId = null;
+      state.speakingSide = null;
+      updateSpeakingVisuals();
+    },
+  });
+}
+
+// ============================================================================
+// Focus Detail Modal
+// ============================================================================
+
+const detailDialog = document.getElementById('detail-dialog');
+
+function renderDetailSide(card, sideKey, side) {
+  const isRight = sideKey === 'right';
+  return `
+    <div class="anatomy-box ${isRight ? 'side-right' : 'side-left'}" data-detail-side="${escapeHtml(card.id)}:${sideKey}">
+      <div class="anatomy-header">
+        <div>
+          <div class="anatomy-word">${renderAnnotatedWord(side.annotated, side.word)}</div>
+          ${side.partOfSpeech ? `<span class="anatomy-pos">${escapeHtml(side.partOfSpeech)}</span>` : ''}
+        </div>
+        ${side.frenchEquiv ? `<span class="anatomy-fr">FR: ${escapeHtml(side.frenchEquiv)}</span>` : ''}
+      </div>
+
+      <div class="sound-strip">
+        <div class="sound-meta">
+          <span class="sound-phonetic">${escapeHtml(side.phonetic || side.word)}</span>
+          ${side.ipa ? `<span class="sound-ipa">${escapeHtml(side.ipa)}</span>` : ''}
+        </div>
+        ${renderStressSkyline(side.syllables)}
+        ${
+          isSpeechSupported()
+            ? `
+          <div class="audio-mini-group">
+            <button type="button" class="audio-pill" data-action="speak-single" data-word="${escapeHtml(side.word)}" data-rate="0.94" data-card-id="${escapeHtml(card.id)}" data-side="${sideKey}" aria-label="Hear ${escapeHtml(side.word)} at normal speed">
+              ▶ Play
+            </button>
+            <button type="button" class="audio-pill" data-action="speak-single" data-word="${escapeHtml(side.word)}" data-rate="0.62" data-card-id="${escapeHtml(card.id)}" data-side="${sideKey}" aria-label="Hear ${escapeHtml(side.word)} slowly">
+              Slow
+            </button>
+          </div>
+        `
+            : ''
+        }
+      </div>
+
+      <p class="anatomy-hook">${escapeHtml(side.hook || '')}</p>
+      ${side.example ? `<p class="anatomy-example">“${renderExampleSentence(side.example)}”</p>` : ''}
+    </div>
+  `;
+}
+
+function openDetailModal(cardId) {
+  const visible = getFilteredCards();
+  const all = getAllCards();
+  const card = all.find((c) => c.id === cardId);
+  if (!card) return;
+
+  state.activeDetailId = cardId;
+  const prog = getCardProgress(card.id);
+  const cat = CATEGORIES[card.category] || CATEGORIES.spelling;
+  const hasPair = Boolean(card.right?.word);
+  const idx = visible.findIndex((c) => c.id === cardId);
+  const prevCard = idx > 0 ? visible[idx - 1] : null;
+  const nextCard = idx >= 0 && idx < visible.length - 1 ? visible[idx + 1] : null;
+
+  const container = document.getElementById('detail-content');
+  container.innerHTML = `
+    <div class="modal-header">
+      <div>
+        <div class="card-top-meta" style="margin-bottom:0.35rem;">
+          <span class="cat-tag cat-${escapeHtml(cat.id)}">${escapeHtml(cat.label)}</span>
+          ${!card.isStarter ? '<span class="custom-tag">Custom Card</span>' : ''}
+        </div>
+        <h1 id="detail-title" class="modal-title">${escapeHtml(card.title)}</h1>
+        ${card.tagline ? `<p class="modal-subtitle">${escapeHtml(card.tagline)}</p>` : ''}
+      </div>
+      <button type="button" class="btn btn-ghost icon-only modal-close" data-close-dialog="detail-dialog" aria-label="Close card detail">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="detail-body">
+      <div class="detail-artwork">${renderCardVisual(card)}</div>
+
+      <div class="detail-compare-bar">
+        <p class="detail-rule-banner">${escapeHtml(card.visualRule || '')}</p>
+        ${
+          isSpeechSupported()
+            ? `
+          <button type="button" class="btn btn-primary btn-sm" data-action="compare-audio" data-id="${escapeHtml(card.id)}">
+            ${hasPair ? '▶ Compare Both Sounds' : '▶ Listen to Word'}
+          </button>
+        `
+            : ''
+        }
+      </div>
+
+      <div class="detail-sides ${hasPair ? 'has-pair' : ''}">
+        ${renderDetailSide(card, 'left', card.left)}
+        ${hasPair ? renderDetailSide(card, 'right', card.right) : ''}
+      </div>
+
+      ${
+        card.frenchTrap
+          ? `
+        <div class="french-trap-box">
+          <div class="french-trap-label">Piège en français · French Watch-Out</div>
+          <p>${escapeHtml(card.frenchTrap)}</p>
+        </div>
+      `
+          : ''
+      }
+    </div>
+
+    <div class="detail-footer-nav">
+      <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+        <button type="button" class="btn ${prog.mastered ? 'btn-primary' : 'btn-secondary'} btn-sm" data-action="detail-toggle-mastered" data-id="${escapeHtml(card.id)}">
+          ${prog.mastered ? '✓ Mastered' : 'Mark Mastered'}
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="share-single-card" data-id="${escapeHtml(card.id)}">
+          Share Link
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="edit-card" data-id="${escapeHtml(card.id)}">
+          ${card.isStarter ? 'Duplicate & Edit' : 'Edit'}
+        </button>
+      </div>
+      <div style="display:flex; gap:0.35rem;">
+        <button type="button" class="btn btn-ghost btn-sm" data-action="detail-nav" data-id="${prevCard ? escapeHtml(prevCard.id) : ''}" ${prevCard ? '' : 'disabled'}>
+          ← Prev
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="detail-nav" data-id="${nextCard ? escapeHtml(nextCard.id) : ''}" ${nextCard ? '' : 'disabled'}>
+          Next →
+        </button>
+      </div>
+    </div>
+  `;
+
+  if (!detailDialog.open) {
+    detailDialog.showModal();
+  }
+}
+
+// ============================================================================
+// Card Studio Modal (Add / Edit Custom Card)
+// ============================================================================
+
+const studioDialog = document.getElementById('studio-dialog');
+const studioForm = document.getElementById('studio-form');
+const studioValidation = enhanceFormValidation(studioForm);
+
+function populateTemplateSelect() {
+  const sel = document.getElementById('field-template');
+  sel.innerHTML = CUSTOM_TEMPLATES.map(
+    (t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.label)} — ${escapeHtml(t.desc)}</option>`
+  ).join('');
+}
+
+function readDraftCardFromForm() {
+  const fd = new FormData(studioForm);
+  const leftAnnotated = String(fd.get('leftAnnotated') || '').trim();
+  const rightAnnotated = String(fd.get('rightAnnotated') || '').trim();
+  const leftWord = stripAnnotations(leftAnnotated);
+  const rightWord = stripAnnotations(rightAnnotated);
+  const leftPhonetic = String(fd.get('leftPhonetic') || '').trim();
+  const rightPhonetic = String(fd.get('rightPhonetic') || '').trim();
+  const leftHook = String(fd.get('leftHook') || '').trim();
+  const rightHook = String(fd.get('rightHook') || '').trim();
+
+  const title = rightWord ? `${leftWord || 'Word A'} vs. ${rightWord}` : leftWord || 'New Visual Card';
+
+  return {
+    id: String(fd.get('id') || '').trim() || `custom-${Date.now()}`,
+    category: String(fd.get('category') || 'spelling'),
+    illustration: String(fd.get('illustration') || 'twin-letters'),
+    customImage: state.studioImageData || '',
+    isStarter: false,
+    title,
+    tagline: String(fd.get('visualRule') || '').trim() || (rightWord ? `${leftWord} vs. ${rightWord}` : leftHook),
+    visualRule:
+      String(fd.get('visualRule') || '').trim() ||
+      (rightWord ? `${leftWord}: ${leftHook}` : leftHook),
+    frenchTrap: String(fd.get('frenchTrap') || '').trim(),
+    left: {
+      word: leftWord,
+      annotated: leftAnnotated || leftWord,
+      phonetic: leftPhonetic,
+      ipa: '',
+      syllables: parseSyllables(leftPhonetic, leftWord),
+      partOfSpeech: String(fd.get('leftPos') || '').trim(),
+      frenchEquiv: String(fd.get('leftFrench') || '').trim(),
+      hook: leftHook,
+      example: String(fd.get('leftExample') || '').trim(),
+    },
+    right: rightWord
+      ? {
+          word: rightWord,
+          annotated: rightAnnotated || rightWord,
+          phonetic: rightPhonetic,
+          ipa: '',
+          syllables: parseSyllables(rightPhonetic, rightWord),
+          partOfSpeech: String(fd.get('rightPos') || '').trim(),
+          frenchEquiv: String(fd.get('rightFrench') || '').trim(),
+          hook: rightHook,
+          example: String(fd.get('rightExample') || '').trim(),
+        }
+      : null,
+    quiz: rightWord
+      ? {
+          sentence: `Which word matches: “${leftHook || leftWord}”?`,
+          answer: 'left',
+          hint: String(fd.get('visualRule') || '').trim() || leftHook,
+        }
+      : null,
+  };
+}
+
+function updateStudioLivePreview() {
+  const preview = document.getElementById('studio-live-preview');
+  const draft = readDraftCardFromForm();
+  preview.innerHTML = renderCardVisual(draft);
+}
+
+function openStudioModal(cardToEdit = null, duplicateMode = false) {
+  studioForm.reset();
+  studioValidation.resetAll();
+  state.pendingDeleteConfirm = false;
+
+  const titleEl = document.getElementById('studio-title');
+  const delBtn = document.getElementById('btn-delete-card');
+  const clearImgBtn = document.getElementById('btn-clear-image');
+  const saveBtn = document.getElementById('btn-save-card');
+
+  if (cardToEdit) {
+    titleEl.textContent = duplicateMode ? 'Customize a Copy' : 'Edit Visual Card';
+    saveBtn.textContent = duplicateMode ? 'Save as New Card' : 'Save Changes';
+    document.getElementById('field-id').value = duplicateMode ? '' : cardToEdit.id;
+    document.getElementById('field-category').value = cardToEdit.category || 'spelling';
+    const tplExists = CUSTOM_TEMPLATES.some((t) => t.id === cardToEdit.illustration);
+    document.getElementById('field-template').value = tplExists ? cardToEdit.illustration : 'twin-letters';
+
+    document.getElementById('field-left-word').value = cardToEdit.left?.annotated || cardToEdit.left?.word || '';
+    document.getElementById('field-left-phonetic').value = cardToEdit.left?.phonetic || '';
+    document.getElementById('field-left-fr').value = cardToEdit.left?.frenchEquiv || '';
+    document.getElementById('field-left-pos').value = cardToEdit.left?.partOfSpeech || '';
+    document.getElementById('field-left-hook').value = cardToEdit.left?.hook || '';
+    document.getElementById('field-left-example').value = cardToEdit.left?.example || '';
+
+    document.getElementById('field-right-word').value = cardToEdit.right?.annotated || cardToEdit.right?.word || '';
+    document.getElementById('field-right-phonetic').value = cardToEdit.right?.phonetic || '';
+    document.getElementById('field-right-fr').value = cardToEdit.right?.frenchEquiv || '';
+    document.getElementById('field-right-pos').value = cardToEdit.right?.partOfSpeech || '';
+    document.getElementById('field-right-hook').value = cardToEdit.right?.hook || '';
+    document.getElementById('field-right-example').value = cardToEdit.right?.example || '';
+
+    document.getElementById('field-rule').value = cardToEdit.visualRule || '';
+    document.getElementById('field-trap').value = cardToEdit.frenchTrap || '';
+
+    state.studioImageData = cardToEdit.customImage || '';
+    delBtn.hidden = duplicateMode || cardToEdit.isStarter;
+    delBtn.textContent = 'Delete Card';
+  } else {
+    titleEl.textContent = 'Add a Visual Card';
+    saveBtn.textContent = 'Save to Deck';
+    document.getElementById('field-id').value = '';
+    state.studioImageData = '';
+    delBtn.hidden = true;
+  }
+
+  clearImgBtn.hidden = !state.studioImageData;
+  updateStudioLivePreview();
+  studioDialog.showModal();
+}
+
+studioForm.addEventListener('input', updateStudioLivePreview);
+studioForm.addEventListener('change', updateStudioLivePreview);
+
+document.getElementById('field-image').addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    state.studioImageData = await compressImageFile(file);
+    document.getElementById('btn-clear-image').hidden = false;
+    updateStudioLivePreview();
+    showToast('Sketch/photo attached to card!');
+  } catch {
+    showToast('Could not read that image file.');
+  }
+});
+
+document.getElementById('btn-clear-image').addEventListener('click', () => {
+  state.studioImageData = '';
+  document.getElementById('field-image').value = '';
+  document.getElementById('btn-clear-image').hidden = true;
+  updateStudioLivePreview();
+});
+
+document.getElementById('btn-delete-card').addEventListener('click', () => {
+  const id = document.getElementById('field-id').value;
+  if (!id) return;
+  const delBtn = document.getElementById('btn-delete-card');
+  if (!state.pendingDeleteConfirm) {
+    state.pendingDeleteConfirm = true;
+    delBtn.textContent = 'Tap Again to Confirm Delete';
+    return;
+  }
+  state.customCards = state.customCards.filter((c) => c.id !== id);
+  saveCustomCards(state.customCards);
+  closeDialogSmoothly(studioDialog);
+  renderExploreGrid();
+  showToast('Custom card removed.');
+});
+
+studioForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!studioForm.checkValidity()) {
+    studioValidation.syncAll();
+    const firstBad = studioForm.querySelector(':invalid');
+    firstBad?.focus();
+    return;
+  }
+
+  const card = readDraftCardFromForm();
+  const existingIdx = state.customCards.findIndex((c) => c.id === card.id);
+  if (existingIdx >= 0) {
+    state.customCards[existingIdx] = card;
+  } else {
+    state.customCards.unshift(card);
+  }
+  const ok = saveCustomCards(state.customCards);
+  closeDialogSmoothly(studioDialog);
+  renderExploreGrid();
+  showToast(ok ? `Saved "${card.title}" to your deck!` : 'Saved for this session (storage full — try a smaller image).');
+});
+
+// ============================================================================
+// Practice / Quiz Engine
+// ============================================================================
+
+function buildQuizQuestions() {
+  const all = getAllCards().filter((c) => c.right?.word);
+  let pool = all.filter((c) => {
+    if (state.quiz.poolFilter === 'unmastered') return !getCardProgress(c.id).mastered;
+    if (state.quiz.poolFilter === 'all') return true;
+    return c.category === state.quiz.poolFilter;
+  });
+  if (!pool.length) pool = all;
+
+  // Shuffle deterministically-free Fisher-Yates
+  const shuffled = [...pool];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+
+  const batch = shuffled.slice(0, Math.min(8, shuffled.length));
+  return batch.map((card, i) => {
+    let type = state.quiz.mode;
+    if (type === 'mixed') {
+      type = isSpeechSupported() && (card.category === 'pronunciation' || i % 2 === 1) ? 'audio' : 'context';
+    }
+    if (type === 'audio' && !isSpeechSupported()) type = 'context';
+
+    if (type === 'audio') {
+      const targetSide = Math.random() < 0.5 ? 'left' : 'right';
+      return {
+        type: 'audio',
+        card,
+        answer: targetSide,
+        targetWord: card[targetSide].word,
+        hint: card[targetSide].hook,
+      };
+    }
+
+    const q = card.quiz || {
+      sentence: `Which word matches: “${card.left.hook}”?`,
+      answer: 'left',
+      hint: card.visualRule || card.left.hook,
+    };
+
+    return {
+      type: 'context',
+      card,
+      sentence: q.sentence,
+      answer: q.answer,
+      hint: q.hint || card.visualRule,
+    };
+  });
+}
+
+function renderQuizView() {
+  const container = document.getElementById('quiz-container');
+  const qState = state.quiz;
+
+  if (qState.phase === 'setup') {
+    const allCount = getAllCards().filter((c) => c.right?.word).length;
+    const practiceCount = getAllCards().filter((c) => c.right?.word && !getCardProgress(c.id).mastered).length;
+    container.innerHTML = `
+      <div class="quiz-setup-card">
+        <h1 class="quiz-title">Quick Visual &amp; Ear Practice</h1>
+        <p class="quiz-lead">Train your eye on spelling traps and your ear on tricky pronunciation pairs — up to 8 cards per round.</p>
+
+        <div class="quiz-mode-grid" role="group" aria-label="Practice style">
+          <button type="button" class="quiz-mode-card ${qState.mode === 'mixed' ? 'is-selected' : ''}" data-quiz-mode="mixed">
+            <strong>Visual + Ear Mix</strong>
+            <span>Sentences for spellings &amp; audio checks for pronunciation pairs.</span>
+          </button>
+          <button type="button" class="quiz-mode-card ${qState.mode === 'context' ? 'is-selected' : ''}" data-quiz-mode="context">
+            <strong>Visual Context Only</strong>
+            <span>Pick the right word to complete each sentence — silent friendly.</span>
+          </button>
+          <button type="button" class="quiz-mode-card ${qState.mode === 'audio' ? 'is-selected' : ''}" data-quiz-mode="audio" ${isSpeechSupported() ? '' : 'disabled'}>
+            <strong>Ear-Check Audio</strong>
+            <span>Listen to one spoken word and pick which twin you heard.</span>
+          </button>
+        </div>
+
+        <div class="field" style="margin-bottom:1.25rem;">
+          <label for="quiz-pool-select">Cards to include</label>
+          <select id="quiz-pool-select">
+            <option value="all" ${qState.poolFilter === 'all' ? 'selected' : ''}>All paired cards (${allCount})</option>
+            <option value="unmastered" ${qState.poolFilter === 'unmastered' ? 'selected' : ''}>Needs practice (${practiceCount})</option>
+            <option value="spelling" ${qState.poolFilter === 'spelling' ? 'selected' : ''}>Spelling Traps only</option>
+            <option value="pronunciation" ${qState.poolFilter === 'pronunciation' ? 'selected' : ''}>Sound &amp; Stress only</option>
+            <option value="faux-ami" ${qState.poolFilter === 'faux-ami' ? 'selected' : ''}>Faux Amis only</option>
+          </select>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="btn-start-quiz">Start Practice Session</button>
+      </div>
+    `;
+    return;
+  }
+
+  if (qState.phase === 'summary') {
+    const total = qState.questions.length;
+    const ratio = total ? Math.round((qState.score / total) * 100) : 100;
+    container.innerHTML = `
+      <div class="quiz-summary-card">
+        <h1 class="quiz-title">Session Complete — ${qState.score} / ${total} (${ratio}%)</h1>
+        <p class="quiz-lead">
+          ${
+            ratio >= 85
+              ? 'Super sharp! Those visual anchors are sticking.'
+              : 'Great warm-up! Review any missed illustrations below and try one more round.'
+          }
+        </p>
+        ${
+          qState.missed.length
+            ? `
+          <div style="display:flex; flex-direction:column; gap:0.6rem; margin-bottom:1.25rem;">
+            ${qState.missed
+              .map(
+                (card) => `
+              <div class="share-import-item" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem;">
+                <div>
+                  <strong>${escapeHtml(card.title)}</strong>
+                  <span>${escapeHtml(card.visualRule)}</span>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" data-action="open-detail" data-id="${escapeHtml(card.id)}">Review</button>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+        `
+            : ''
+        }
+        <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" id="btn-quiz-again">Practice Again</button>
+          <button type="button" class="btn btn-secondary" id="btn-quiz-setup">Change Settings</button>
+          <button type="button" class="btn btn-ghost" data-view="explore">Back to Cards</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  // Active question
+  const q = qState.questions[qState.index];
+  const card = q.card;
+  const isAnswered = qState.answered !== null;
+  const isCorrect = qState.answered === q.answer;
+
+  const choiceClass = (side) => {
+    if (!isAnswered) return '';
+    if (side === q.answer) return 'is-correct';
+    if (side === qState.answered) return 'is-wrong';
+    return '';
+  };
+
+  container.innerHTML = `
+    <div class="quiz-active-card">
+      <div class="quiz-topbar">
+        <span>Card ${qState.index + 1} of ${qState.questions.length}</span>
+        <span>Score: <strong>${qState.score}</strong></span>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-quiz-exit">Exit</button>
+      </div>
+
+      <div class="quiz-prompt-box">
+        <span class="quiz-prompt-kicker">${q.type === 'audio' ? 'Ear Check · Listen & Pick' : 'Visual Context · Pick the Right Twin'}</span>
+        ${
+          q.type === 'audio'
+            ? `
+          <div class="quiz-audio-stage">
+            <p class="quiz-sentence">Which word do you hear?</p>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap; justify-content:center;">
+              <button type="button" class="btn btn-primary" id="btn-quiz-play" data-rate="0.92">▶ Play Word</button>
+              <button type="button" class="btn btn-secondary" id="btn-quiz-play-slow" data-rate="0.62">Play Slowly</button>
+            </div>
+          </div>
+        `
+            : `<p class="quiz-sentence">${escapeHtml(q.sentence)}</p>`
+        }
+      </div>
+
+      <div class="quiz-choices">
+        <button type="button" class="quiz-choice-btn ${choiceClass('left')}" data-quiz-choice="left" ${isAnswered ? 'disabled' : ''}>
+          ${isAnswered ? renderAnnotatedWord(card.left.annotated, card.left.word) : escapeHtml(card.left.word)}
+        </button>
+        <button type="button" class="quiz-choice-btn ${choiceClass('right')}" data-quiz-choice="right" ${isAnswered ? 'disabled' : ''}>
+          ${isAnswered ? renderAnnotatedWord(card.right.annotated, card.right.word) : escapeHtml(card.right.word)}
+        </button>
+      </div>
+
+      ${
+        !isAnswered && !qState.showHint
+          ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-quiz-hint">Need a visual hint?</button>`
+          : ''
+      }
+      ${!isAnswered && qState.showHint ? `<div class="quiz-hint-box"><strong>Visual hint:</strong> ${escapeHtml(q.hint)}</div>` : ''}
+
+      ${
+        isAnswered
+          ? `
+        <div class="quiz-feedback">
+          <div class="quiz-feedback-head ${isCorrect ? 'ok' : 'nope'}">
+            <span>${isCorrect ? 'Spot on!' : `Close — the right pick is "${escapeHtml(card[q.answer].word)}"`}</span>
+            ${
+              isSpeechSupported()
+                ? `<button type="button" class="speak-btn" data-action="compare-audio" data-id="${escapeHtml(card.id)}">▶ Hear Both</button>`
+                : ''
+            }
+          </div>
+          <div>${renderCardVisual(card)}</div>
+          <p class="card-rule" style="color:var(--ink);"><strong>Rule:</strong> ${escapeHtml(card.visualRule)}</p>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+            <button type="button" class="btn btn-ghost btn-sm" data-action="detail-toggle-mastered" data-id="${escapeHtml(card.id)}">
+              ${getCardProgress(card.id).mastered ? '✓ Mastered' : 'Mark as Mastered'}
+            </button>
+            <button type="button" class="btn btn-primary" id="btn-quiz-next">
+              ${qState.index + 1 < qState.questions.length ? 'Next Card →' : 'See Summary →'}
+            </button>
+          </div>
+        </div>
+      `
+          : ''
+      }
+    </div>
+  `;
+
+  // Auto-play audio question once on render
+  if (q.type === 'audio' && !isAnswered) {
+    setTimeout(() => {
+      speakWord(q.targetWord, { rate: 0.92, accent: state.accent });
+    }, 180);
+  }
+}
+
+// ============================================================================
+// Deck Settings, JSON Import/Export & Share Link
+// ============================================================================
+
+const settingsDialog = document.getElementById('settings-dialog');
+const shareImportDialog = document.getElementById('share-import-dialog');
+
+function syncAccentControls() {
+  document.querySelectorAll('#accent-segmented .seg-btn').forEach((btn) => {
+    btn.setAttribute('aria-checked', String(btn.dataset.accent === state.accent));
+  });
+}
+
+function openSettingsModal() {
+  syncThemeControls();
+  syncAccentControls();
+  settingsDialog.showModal();
+}
+
+function checkIncomingSharedCards() {
+  const shared = readSharedCardsFromHash();
+  if (!shared || !shared.length) return;
+  state.pendingSharedCards = shared;
+
+  const subtitle = document.getElementById('share-import-subtitle');
+  const list = document.getElementById('share-import-list');
+  subtitle.textContent =
+    shared.length === 1
+      ? '1 visual card was shared with you. Add it to your LexiKalli deck?'
+      : `${shared.length} visual cards were shared with you. Add them to your LexiKalli deck?`;
+
+  list.innerHTML = shared
+    .map(
+      (c) => `
+      <div class="share-import-item">
+        <strong>${escapeHtml(c.title)}</strong>
+        <span>${escapeHtml(c.visualRule || c.left?.hook || '')}</span>
+      </div>
+    `
+    )
+    .join('');
+
+  shareImportDialog.showModal();
+}
+
+document.getElementById('btn-confirm-share-import').addEventListener('click', () => {
+  let added = 0;
+  for (const incoming of state.pendingSharedCards) {
+    const exists = state.customCards.some((c) => c.id === incoming.id);
+    if (!exists) {
+      state.customCards.unshift(incoming);
+      added++;
+    }
+  }
+  saveCustomCards(state.customCards);
+  clearShareHash();
+  state.pendingSharedCards = [];
+  closeDialogSmoothly(shareImportDialog);
+  renderExploreGrid();
+  showToast(added ? `Added ${added} shared card${added > 1 ? 's' : ''} to your deck!` : 'Those cards are already in your deck.');
+});
+
+document.getElementById('btn-share-pack').addEventListener('click', () => {
+  if (!state.customCards.length) {
+    showToast('Add a custom card first, or share any single card from its detail view!');
+    return;
+  }
+  const url = buildShareUrl(state.customCards);
+  copyToClipboard(url, `Copied share link for ${state.customCards.length} custom card${state.customCards.length > 1 ? 's' : ''}!`);
+});
+
+document.getElementById('btn-export-json').addEventListener('click', () => {
+  const payload = {
+    app: 'LexiKalli',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    customCards: state.customCards,
+    progress: state.progress,
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'lexikalli-deck.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Exported lexikalli-deck.json');
+});
+
+document.getElementById('import-json-input').addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    const incoming = Array.isArray(data) ? data : data.customCards;
+    if (!Array.isArray(incoming)) throw new Error('Invalid format');
+    let added = 0;
+    for (const card of incoming) {
+      if (card?.left?.word) {
+        const idx = state.customCards.findIndex((c) => c.id === card.id);
+        if (idx >= 0) state.customCards[idx] = { ...card, isStarter: false };
+        else {
+          state.customCards.unshift({ ...card, isStarter: false });
+          added++;
+        }
+      }
+    }
+    if (data.progress && typeof data.progress === 'object') {
+      state.progress = { ...state.progress, ...data.progress };
+      saveProgress(state.progress);
+    }
+    saveCustomCards(state.customCards);
+    renderExploreGrid();
+    showToast(`Imported deck (${added} new card${added === 1 ? '' : 's'}).`);
+  } catch {
+    showToast('Could not import file — make sure it is a LexiKalli JSON export.');
+  } finally {
+    e.target.value = '';
+  }
+});
+
+document.getElementById('btn-copy-github-snippet').addEventListener('click', () => {
+  if (!state.customCards.length) {
+    showToast('Create at least one custom card first to copy its GitHub snippet.');
+    return;
+  }
+  const clean = state.customCards.map(({ customImage, ...rest }) => ({ ...rest, isStarter: true }));
+  copyToClipboard(JSON.stringify(clean, null, 2), 'Copied JS deck snippet — paste into src/data/starterCards.js!');
+});
+
+document.getElementById('btn-reset-progress').addEventListener('click', () => {
+  state.progress = {};
+  saveProgress(state.progress);
+  renderExploreGrid();
+  showToast('Mastery progress reset.');
+});
+
+// ============================================================================
+// View Switching & Event Delegation
+// ============================================================================
+
+function switchView(view) {
+  stopSpeaking();
+  state.view = view;
+  document.getElementById('view-explore').hidden = view !== 'explore';
+  document.getElementById('view-quiz').hidden = view !== 'quiz';
+
+  document.querySelectorAll('[data-view]').forEach((btn) => {
+    const active = btn.dataset.view === view;
+    btn.classList.toggle('is-active', active);
+    if (active) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
+  });
+
+  if (view === 'quiz') renderQuizView();
+  else renderExploreGrid();
+}
+
+document.addEventListener('click', (e) => {
+  const closeTrigger = e.target.closest('[data-close-dialog]');
+  if (closeTrigger) {
+    const dlg = document.getElementById(closeTrigger.dataset.closeDialog);
+    closeDialogSmoothly(dlg);
+    return;
+  }
+
+  const viewTrigger = e.target.closest('[data-view]');
+  if (viewTrigger) {
+    switchView(viewTrigger.dataset.view);
+    return;
+  }
+
+  const themeBtn = e.target.closest('[data-theme]');
+  if (themeBtn) {
+    applyColorScheme(themeBtn.dataset.theme);
+    return;
+  }
+
+  const accentBtn = e.target.closest('[data-accent]');
+  if (accentBtn) {
+    state.accent = accentBtn.dataset.accent;
+    saveAccent(state.accent);
+    syncAccentControls();
+    speakWord('divergence, divorce', { accent: state.accent });
+    return;
+  }
+
+  const actionEl = e.target.closest('[data-action]');
+  if (actionEl) {
+    const { action, id } = actionEl.dataset;
+    const all = getAllCards();
+    const card = all.find((c) => c.id === id);
+
+    if (action === 'open-detail' && card) {
+      openDetailModal(card.id);
+    } else if (action === 'compare-audio' && card) {
+      playCompareForCard(card);
+    } else if (action === 'speak-single') {
+      const word = actionEl.dataset.word;
+      const rate = parseFloat(actionEl.dataset.rate || '0.94');
+      const cid = actionEl.dataset.cardId;
+      const side = actionEl.dataset.side;
+      state.speakingCardId = cid;
+      state.speakingSide = side;
+      updateSpeakingVisuals();
+      speakWord(word, {
+        rate,
+        accent: state.accent,
+        onEnd: () => {
+          state.speakingCardId = null;
+          state.speakingSide = null;
+          updateSpeakingVisuals();
+        },
+      });
+    } else if (action === 'toggle-star' && id) {
+      const prev = getCardProgress(id);
+      state.progress[id] = { ...prev, starred: !prev.starred };
+      saveProgress(state.progress);
+      renderExploreGrid();
+    } else if ((action === 'toggle-mastered' || action === 'detail-toggle-mastered') && id) {
+      const prev = getCardProgress(id);
+      state.progress[id] = { ...prev, mastered: !prev.mastered };
+      saveProgress(state.progress);
+      renderExploreGrid();
+      if (detailDialog.open && state.activeDetailId === id) {
+        openDetailModal(id);
+      }
+      if (state.view === 'quiz' && state.quiz.phase === 'active') {
+        renderQuizView();
+      }
+    } else if (action === 'share-single-card' && card) {
+      const url = buildShareUrl([card]);
+      copyToClipboard(url, `Copied direct link for "${card.title}" — send it to Kalli!`);
+    } else if (action === 'edit-card' && card) {
+      closeDialogSmoothly(detailDialog);
+      openStudioModal(card, card.isStarter);
+    } else if (action === 'detail-nav' && id) {
+      stopSpeaking();
+      openDetailModal(id);
+    }
+    return;
+  }
+
+  // Quiz interactions
+  const quizModeBtn = e.target.closest('[data-quiz-mode]');
+  if (quizModeBtn) {
+    state.quiz.mode = quizModeBtn.dataset.quizMode;
+    renderQuizView();
+    return;
+  }
+
+  if (e.target.id === 'btn-start-quiz' || e.target.id === 'btn-quiz-again') {
+    const poolSel = document.getElementById('quiz-pool-select');
+    if (poolSel) state.quiz.poolFilter = poolSel.value;
+    state.quiz.questions = buildQuizQuestions();
+    state.quiz.index = 0;
+    state.quiz.score = 0;
+    state.quiz.answered = null;
+    state.quiz.showHint = false;
+    state.quiz.missed = [];
+    state.quiz.phase = 'active';
+    renderQuizView();
+    return;
+  }
+
+  if (e.target.id === 'btn-quiz-setup' || e.target.id === 'btn-quiz-exit') {
+    stopSpeaking();
+    state.quiz.phase = 'setup';
+    renderQuizView();
+    return;
+  }
+
+  if (e.target.id === 'btn-quiz-play' || e.target.id === 'btn-quiz-play-slow') {
+    const q = state.quiz.questions[state.quiz.index];
+    if (q) {
+      speakWord(q.targetWord, { rate: parseFloat(e.target.dataset.rate || '0.92'), accent: state.accent });
+    }
+    return;
+  }
+
+  if (e.target.id === 'btn-quiz-hint') {
+    state.quiz.showHint = true;
+    renderQuizView();
+    return;
+  }
+
+  const choiceBtn = e.target.closest('[data-quiz-choice]');
+  if (choiceBtn && state.quiz.answered === null) {
+    const pick = choiceBtn.dataset.quizChoice;
+    const q = state.quiz.questions[state.quiz.index];
+    state.quiz.answered = pick;
+    if (pick === q.answer) {
+      state.quiz.score += 1;
+    } else {
+      state.quiz.missed.push(q.card);
+    }
+    renderQuizView();
+    return;
+  }
+
+  if (e.target.id === 'btn-quiz-next') {
+    stopSpeaking();
+    if (state.quiz.index + 1 < state.quiz.questions.length) {
+      state.quiz.index += 1;
+      state.quiz.answered = null;
+      state.quiz.showHint = false;
+    } else {
+      state.quiz.phase = 'summary';
+    }
+    renderQuizView();
+  }
+});
+
+// Filter chips
+document.getElementById('filter-chips').addEventListener('click', (e) => {
+  const chip = e.target.closest('.chip');
+  if (!chip) return;
+  state.filter = chip.dataset.filter;
+  document.querySelectorAll('#filter-chips .chip').forEach((c) => {
+    const active = c === chip;
+    c.classList.toggle('is-active', active);
+    c.setAttribute('aria-pressed', String(active));
+  });
+  renderExploreGrid();
+});
+
+// Search input
+const searchInput = document.getElementById('search-input');
+searchInput.addEventListener('input', (e) => {
+  state.search = e.target.value;
+  renderExploreGrid();
+});
+
+// Reset filters
+document.getElementById('btn-reset-filters').addEventListener('click', () => {
+  state.filter = 'all';
+  state.search = '';
+  searchInput.value = '';
+  document.querySelectorAll('#filter-chips .chip').forEach((c) => {
+    const active = c.dataset.filter === 'all';
+    c.classList.toggle('is-active', active);
+    c.setAttribute('aria-pressed', String(active));
+  });
+  renderExploreGrid();
+});
+
+// Open modals
+document.getElementById('btn-open-studio').addEventListener('click', () => openStudioModal());
+document.getElementById('btn-empty-add').addEventListener('click', () => openStudioModal());
+document.getElementById('mobile-btn-add').addEventListener('click', () => openStudioModal());
+document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
+document.getElementById('mobile-btn-settings').addEventListener('click', openSettingsModal);
+document.getElementById('brand-home').addEventListener('click', (e) => {
+  e.preventDefault();
+  switchView('explore');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+// MacBook Keyboard Shortcuts
+document.addEventListener('keydown', (e) => {
+  const tag = document.activeElement?.tagName;
+  const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+  if (detailDialog.open && !typing) {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const visible = getFilteredCards();
+      const idx = visible.findIndex((c) => c.id === state.activeDetailId);
+      const nextIdx = e.key === 'ArrowRight' ? idx + 1 : idx - 1;
+      if (nextIdx >= 0 && nextIdx < visible.length) {
+        e.preventDefault();
+        stopSpeaking();
+        openDetailModal(visible[nextIdx].id);
+      }
+    }
+    return;
+  }
+
+  if (typing || studioDialog.open || settingsDialog.open || shareImportDialog.open) return;
+
+  if (e.key === '/' && state.view === 'explore') {
+    e.preventDefault();
+    searchInput.focus();
+  } else if ((e.key === 'n' || e.key === 'N') && !e.metaKey && !e.ctrlKey) {
+    e.preventDefault();
+    openStudioModal();
+  }
+});
+
+// ============================================================================
+// Initialization
+// ============================================================================
+
+enhanceModalDialog(detailDialog, () => {
+  stopSpeaking();
+  state.activeDetailId = null;
+});
+enhanceModalDialog(studioDialog);
+enhanceModalDialog(settingsDialog);
+enhanceModalDialog(shareImportDialog, () => {
+  clearShareHash();
+});
+
+populateTemplateSelect();
+syncThemeControls();
+syncAccentControls();
+renderExploreGrid();
+checkIncomingSharedCards();
+
+// Register offline PWA service worker in production
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
