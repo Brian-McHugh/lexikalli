@@ -136,30 +136,6 @@ const BUILTIN_SVGS = {
     </svg>
   `,
 
-  'through-though': () => `
-    <svg viewBox="0 0 420 170" class="mnemonic-svg" role="img" aria-label="Visual trick: through has R for Road going straight through a tunnel; though has no R and curves gently">
-      ${FRAME_DIVIDER}
-      <!-- LEFT: THROUGH (arrow piercing tunnel with R) -->
-      <rect x="16" y="16" width="178" height="138" rx="14" fill="var(--ill-blue-soft)"/>
-      <text x="105" y="38" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="1.1" fill="var(--ill-blue)">"R" = ROAD THROUGH</text>
-      <!-- Tunnel arch -->
-      <path d="M76 112 V72 A29 29 0 0 1 134 72 V112" fill="var(--ill-paper)" stroke="var(--ill-ink)" stroke-width="2.6"/>
-      <!-- Straight arrow piercing through -->
-      <line x1="34" y1="90" x2="168" y2="90" stroke="var(--ill-blue)" stroke-width="4" stroke-linecap="round"/>
-      <path d="M158 81 L170 90 L158 99" fill="none" stroke="var(--ill-blue)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="105" cy="64" r="11" fill="var(--ill-blue)"/>
-      <text x="105" y="68.5" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff">R</text>
-      <text x="105" y="138" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ill-ink)">th<tspan fill="var(--ill-blue)">r</tspan>ough → THROO</text>
-
-      <!-- RIGHT: THOUGH (curved smooth detour) -->
-      <rect x="226" y="16" width="178" height="138" rx="14" fill="var(--ill-terra-soft)"/>
-      <text x="315" y="38" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="1.1" fill="var(--ill-terra)">NO "R" · EVEN SO</text>
-      <path d="M258 104 C258 62 356 62 364 96" fill="none" stroke="var(--ill-terra)" stroke-width="4" stroke-linecap="round"/>
-      <path d="M354 90 L365 99 L373 86" fill="none" stroke="var(--ill-terra)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="258" cy="104" r="6" fill="var(--ill-terra)"/>
-      <text x="315" y="138" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ill-ink)">though → THOH (go)</text>
-    </svg>
-  `,
 
   'affect-effect': () => `
     <svg viewBox="0 0 420 170" class="mnemonic-svg" role="img" aria-label="Visual trick: Affect with A is the Action pushing the domino; Effect with E is the End result lying down">
@@ -260,56 +236,7 @@ const BUILTIN_SVGS = {
     </svg>
   `,
 
-  'word-world': () => `
-    <svg viewBox="0 0 420 170" class="mnemonic-svg" role="img" aria-label="Visual trick: word is a smooth speech bubble; world has a spinning globe tilted on a curved L axis">
-      ${FRAME_DIVIDER}
-      <!-- LEFT: WORD (smooth speech bubble) -->
-      <rect x="16" y="16" width="178" height="138" rx="14" fill="var(--ill-blue-soft)"/>
-      <text x="105" y="38" text-anchor="middle" font-size="10.2" font-weight="700" letter-spacing="0.8" fill="var(--ill-blue)">SMOOTH · WERE + D</text>
-      <rect x="52" y="56" width="106" height="52" rx="22" fill="var(--ill-paper)" stroke="var(--ill-blue)" stroke-width="2.6"/>
-      <path d="M78 106 L68 118 L92 108" fill="var(--ill-paper)" stroke="var(--ill-blue)" stroke-width="2.4" stroke-linejoin="round"/>
-      <text x="105" y="89" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-size="22" font-weight="700" fill="var(--ill-ink)">word</text>
-      <text x="105" y="139" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ill-blue)">no tongue curl</text>
 
-      <!-- RIGHT: WORLD (globe sitting in bold L cradle) -->
-      <rect x="226" y="16" width="178" height="138" rx="14" fill="var(--ill-sage-soft)"/>
-      <text x="315" y="38" text-anchor="middle" font-size="10.2" font-weight="700" letter-spacing="0.8" fill="var(--ill-sage)">CURL UP FOR "L"</text>
-      <circle cx="318" cy="80" r="24" fill="var(--ill-paper)" stroke="var(--ill-ink)" stroke-width="2.2"/>
-      <ellipse cx="318" cy="80" rx="11" ry="24" fill="none" stroke="var(--ill-sage)" stroke-width="1.6"/>
-      <line x1="294" y1="80" x2="342" y2="80" stroke="var(--ill-sage)" stroke-width="1.6"/>
-      <!-- Bold L cradle cradling the globe -->
-      <path d="M286 58 V112 H346" fill="none" stroke="var(--ill-terra)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="315" y="139" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ill-ink)">wor<tspan fill="var(--ill-terra)">l</tspan>d · were + old</text>
-    </svg>
-  `,
-
-  'bear-beer': () => `
-    <svg viewBox="0 0 420 170" class="mnemonic-svg" role="img" aria-label="Visual trick: bear rhymes with air under mountain clouds; beer has two bubbly ee glasses for cheer">
-      ${FRAME_DIVIDER}
-      <!-- LEFT: BEAR (cute geometric bear face + AIR clouds) -->
-      <rect x="16" y="16" width="178" height="138" rx="14" fill="var(--ill-gold-soft)"/>
-      <text x="105" y="38" text-anchor="middle" font-size="10.2" font-weight="700" letter-spacing="0.8" fill="var(--ill-ink)">RHYMES WITH AIR</text>
-      <circle cx="82" cy="64" r="10" fill="var(--ill-ink)" opacity="0.82"/>
-      <circle cx="128" cy="64" r="10" fill="var(--ill-ink)" opacity="0.82"/>
-      <circle cx="105" cy="84" r="24" fill="var(--ill-paper)" stroke="var(--ill-ink)" stroke-width="2.6"/>
-      <circle cx="96" cy="80" r="2.8" fill="var(--ill-ink)"/>
-      <circle cx="114" cy="80" r="2.8" fill="var(--ill-ink)"/>
-      <ellipse cx="105" cy="91" rx="8" ry="6" fill="var(--ill-gold)" opacity="0.7"/>
-      <circle cx="105" cy="88" r="2.6" fill="var(--ill-ink)"/>
-      <text x="105" y="138" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ill-ink)">b<tspan fill="var(--ill-terra)">ear</tspan> → BAIR (air)</text>
-
-      <!-- RIGHT: BEER (frothy mug + EE bubbles) -->
-      <rect x="226" y="16" width="178" height="138" rx="14" fill="var(--ill-blue-soft)"/>
-      <text x="315" y="38" text-anchor="middle" font-size="10.2" font-weight="700" letter-spacing="0.8" fill="var(--ill-blue)">RHYMES WITH CHEER</text>
-      <rect x="290" y="66" width="44" height="48" rx="6" fill="var(--ill-gold)" fill-opacity="0.45" stroke="var(--ill-ink)" stroke-width="2.4"/>
-      <path d="M334 76 H346 A8 8 0 0 1 346 98 H334" fill="none" stroke="var(--ill-ink)" stroke-width="2.4"/>
-      <!-- Foam top -->
-      <circle cx="298" cy="63" r="9" fill="var(--ill-paper)" stroke="var(--ill-blue)" stroke-width="2"/>
-      <circle cx="312" cy="60" r="10" fill="var(--ill-paper)" stroke="var(--ill-blue)" stroke-width="2"/>
-      <circle cx="326" cy="63" r="9" fill="var(--ill-paper)" stroke="var(--ill-blue)" stroke-width="2"/>
-      <text x="315" y="138" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ill-ink)">b<tspan fill="var(--ill-blue)">eer</tspan> → BEER (ear)</text>
-    </svg>
-  `,
 
   'recipe-receipt': () => `
     <svg viewBox="0 0 420 170" class="mnemonic-svg" role="img" aria-label="Visual trick: recipe has 3 spoken steps ending in pee; receipt has the silent p crossed out">
@@ -334,29 +261,6 @@ const BUILTIN_SVGS = {
     </svg>
   `,
 
-  'clothes-close': () => `
-    <svg viewBox="0 0 420 170" class="mnemonic-svg" role="img" aria-label="Visual trick: clothes uses a hanger and sounds like close the door with a buzzing Z; close meaning nearby hisses with S">
-      ${FRAME_DIVIDER}
-      <!-- LEFT: CLOTHES (hanger + silent th) -->
-      <rect x="16" y="16" width="178" height="138" rx="14" fill="var(--ill-blue-soft)"/>
-      <text x="105" y="38" text-anchor="middle" font-size="10.2" font-weight="700" letter-spacing="0.8" fill="var(--ill-blue)">1 BEAT · NO "TH"</text>
-      <!-- Coat hanger -->
-      <path d="M105 56 C105 50 113 50 113 56 C113 61 105 63 105 67" fill="none" stroke="var(--ill-blue)" stroke-width="2.8" stroke-linecap="round"/>
-      <path d="M105 67 L60 98 H150 Z" fill="var(--ill-paper)" stroke="var(--ill-blue)" stroke-width="2.8" stroke-linejoin="round"/>
-      <text x="105" y="92" text-anchor="middle" font-size="11" font-weight="800" fill="var(--ill-blue)">KLOHZ (/z/)</text>
-      <text x="105" y="136" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ill-ink)">"close" the closet!</text>
-
-      <!-- RIGHT: CLOSE (two dots side-by-side + S hiss) -->
-      <rect x="226" y="16" width="178" height="138" rx="14" fill="var(--ill-terra-soft)"/>
-      <text x="315" y="38" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="1.1" fill="var(--ill-terra)">NEARBY · HISS /S/</text>
-      <circle cx="288" cy="84" r="15" fill="var(--ill-paper)" stroke="var(--ill-terra)" stroke-width="2.8"/>
-      <circle cx="342" cy="84" r="15" fill="var(--ill-paper)" stroke="var(--ill-terra)" stroke-width="2.8"/>
-      <path d="M306 84 H324" stroke="var(--ill-ink)" stroke-width="2.4" stroke-dasharray="3 3"/>
-      <text x="288" y="88" text-anchor="middle" font-size="12" font-weight="800" fill="var(--ill-terra)">S</text>
-      <text x="342" y="88" text-anchor="middle" font-size="12" font-weight="800" fill="var(--ill-terra)">S</text>
-      <text x="315" y="136" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ill-ink)">Side-by-Side = KLOHS</text>
-    </svg>
-  `,
 
   'actually-currently': () => `
     <svg viewBox="0 0 420 170" class="mnemonic-svg" role="img" aria-label="Visual trick: actually is a plot-twist arrow meaning en fait; currently is a flowing river current meaning maintenant">
