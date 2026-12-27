@@ -117,9 +117,19 @@ function renderAnnotatedWord(annotated = '', fallback = '') {
     .replace(/\[([^\]]+)\]/g, '<span class="hl-mark">$1</span>');
 }
 
+function stripInlineHighlights(str = '') {
+  return String(str).replace(/==([^=]+)==/g, '$1');
+}
+
+function renderInlineHighlights(str = '') {
+  return escapeHtml(str).replace(/==([^=]+)==/g, '<mark class="hl-mark">$1</mark>');
+}
+
 function renderExampleSentence(example = '') {
   const escaped = escapeHtml(example);
-  return escaped.replace(/\[([^\]]+)\]/g, '<span class="example-em">$1</span>');
+  return escaped
+    .replace(/\[([^\]]+)\]/g, '<span class="example-em">$1</span>')
+    .replace(/==([^=]+)==/g, '<mark class="hl-mark">$1</mark>');
 }
 
 function renderStressSkyline(syllables = []) {
@@ -181,6 +191,7 @@ function getFilteredCards() {
       card.third?.hook,
     ]
       .filter(Boolean)
+      .map(stripInlineHighlights)
       .join(' ')
       .toLowerCase();
 
@@ -195,13 +206,14 @@ function getLoneId(cardId, sideKey) {
 function maskExampleWord(example = '', fallbackWord = '') {
   if (!example) return '';
   if (/\[[^\]]+\]/.test(example)) {
-    return example.replace(/\[([^\]]+)\]/g, '___');
+    return stripInlineHighlights(example.replace(/\[([^\]]+)\]/g, '___'));
   }
+  const clean = stripInlineHighlights(example);
   if (fallbackWord) {
     const escaped = fallbackWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return example.replace(new RegExp(`\\b${escaped}\\b`, 'i'), '___');
+    return clean.replace(new RegExp(`\\b${escaped}\\b`, 'i'), '___');
   }
-  return example;
+  return clean;
 }
 
 function getAllLoneEntries() {
@@ -301,6 +313,7 @@ function getFilteredLoneEntries() {
       getCategoryMeta(card.category).label,
     ]
       .filter(Boolean)
+      .map(stripInlineHighlights)
       .join(' ')
       .toLowerCase();
 
@@ -519,7 +532,7 @@ function renderCardMarkup(card, idx = 0) {
           </div>
 
           <p class="card-rule ${ruleCopy ? '' : 'is-placeholder'}">
-            ${escapeHtml(ruleCopy || 'Saved request — ready for visual tricks & tips.')}
+            ${renderInlineHighlights(ruleCopy || 'Saved request — ready for visual tricks & tips.')}
           </p>
 
           <div class="card-footer-actions">
@@ -632,8 +645,8 @@ function renderLoneCardMarkup(entry, idx = 0) {
             }
           </div>
 
-          <p class="card-rule ${hookCopy ? '' : 'is-placeholder'}">
-            ${escapeHtml(hookCopy || 'Saved request — ready for visual tricks & tips.')}
+          <p class="card-rule side-${sideKey} ${hookCopy ? '' : 'is-placeholder'}">
+            ${renderInlineHighlights(hookCopy || 'Saved request — ready for visual tricks & tips.')}
           </p>
 
           <div class="card-footer-actions">
@@ -813,7 +826,7 @@ function renderDetailSide(card, sideKey, side) {
         }
       </div>
 
-      ${side.hook ? `<p class="anatomy-hook">${escapeHtml(side.hook)}</p>` : ''}
+      ${side.hook ? `<p class="anatomy-hook">${renderInlineHighlights(side.hook)}</p>` : ''}
       ${side.example ? `<p class="anatomy-example">“${renderExampleSentence(side.example)}”</p>` : ''}
     </div>
   `;
@@ -858,7 +871,7 @@ function openDetailModal(cardId) {
       <div class="detail-artwork">${renderCardVisual(card, { eager: true })}</div>
 
       <div class="detail-compare-bar">
-        <p class="detail-rule-banner">${escapeHtml(
+        <p class="detail-rule-banner">${renderInlineHighlights(
           card.isRequest ? 'Quick pronunciation preview & notes' : card.visualRule || ''
         )}</p>
         ${
@@ -894,7 +907,7 @@ function openDetailModal(cardId) {
           ? `
         <div class="french-trap-box">
           <div class="french-trap-label">Piège en français · French Watch-Out</div>
-          <p>${escapeHtml(card.frenchTrap)}</p>
+          <p>${renderInlineHighlights(card.frenchTrap)}</p>
         </div>
       `
           : ''
@@ -1000,7 +1013,7 @@ function openLoneDetailModal(loneId) {
           ? `
         <div class="french-trap-box">
           <div class="french-trap-label">Piège en français · French Watch-Out</div>
-          <p>${escapeHtml(card.frenchTrap)}</p>
+          <p>${renderInlineHighlights(card.frenchTrap)}</p>
         </div>
       `
           : ''
@@ -1128,7 +1141,7 @@ function openStudioModal(cardToEdit = null, duplicateMode = false) {
     document.getElementById('field-left-word').value = cardToEdit.left?.word || '';
     document.getElementById('field-right-word').value = cardToEdit.right?.word || '';
     document.getElementById('field-category').value = CATEGORIES[cardToEdit.category] ? cardToEdit.category : '';
-    document.getElementById('field-comment').value = cardToEdit.comment || cardToEdit.visualRule || '';
+    document.getElementById('field-comment').value = stripInlineHighlights(cardToEdit.comment || cardToEdit.visualRule || '');
     delBtn.hidden = duplicateMode || cardToEdit.isStarter;
     delBtn.textContent = 'Delete Card';
   } else {
@@ -1372,7 +1385,7 @@ function renderLoneQuizView() {
               <div class="share-import-item" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem;">
                 <div>
                   <strong>${escapeHtml(entry.displayTitle)}</strong>
-                  <span>${escapeHtml(entry.side.hook || entry.card.visualRule || '')}</span>
+                  <span>${renderInlineHighlights(entry.side.hook || entry.card.visualRule || '')}</span>
                 </div>
                 <button type="button" class="btn btn-secondary btn-sm" data-action="open-lone-detail" data-lone-id="${escapeHtml(entry.loneId)}">Review</button>
               </div>
@@ -1560,7 +1573,7 @@ function renderQuizView() {
               <div class="share-import-item" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem;">
                 <div>
                   <strong>${escapeHtml(card.title)}</strong>
-                  <span>${escapeHtml(card.visualRule)}</span>
+                  <span>${renderInlineHighlights(card.visualRule)}</span>
                 </div>
                 <button type="button" class="btn btn-secondary btn-sm" data-action="open-detail" data-id="${escapeHtml(card.id)}">Review</button>
               </div>
@@ -1643,7 +1656,7 @@ function renderQuizView() {
           ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-quiz-hint">Need a visual hint?</button>`
           : ''
       }
-      ${!isAnswered && qState.showHint ? `<div class="quiz-hint-box"><strong>Visual hint:</strong> ${escapeHtml(q.hint)}</div>` : ''}
+      ${!isAnswered && qState.showHint ? `<div class="quiz-hint-box"><strong>Visual hint:</strong> ${renderInlineHighlights(q.hint)}</div>` : ''}
 
       ${
         isAnswered
@@ -1658,7 +1671,7 @@ function renderQuizView() {
             }
           </div>
           <div>${renderCardVisual(card, { eager: true })}</div>
-          <p class="card-rule" style="color:var(--ink);"><strong>Rule:</strong> ${escapeHtml(card.visualRule)}</p>
+          <p class="card-rule" style="color:var(--ink);"><strong>Rule:</strong> ${renderInlineHighlights(card.visualRule)}</p>
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
             <button type="button" class="btn btn-ghost btn-sm" data-action="detail-toggle-mastered" data-id="${escapeHtml(card.id)}">
               ${getCardProgress(card.id).mastered ? '✓ Mastered' : 'Mark as Mastered'}
@@ -1890,7 +1903,7 @@ function checkIncomingSharedCards() {
       (c) => `
       <div class="share-import-item">
         <strong>${escapeHtml(c.title)}</strong>
-        <span>${escapeHtml(c.visualRule || c.left?.hook || '')}</span>
+        <span>${renderInlineHighlights(c.visualRule || c.left?.hook || '')}</span>
       </div>
     `
     )

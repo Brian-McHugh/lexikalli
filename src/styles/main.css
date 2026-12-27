@@ -1280,6 +1280,7 @@ svg {
 .hl-mark {
   background: color-mix(in srgb, var(--cobalt) 17%, transparent);
   color: var(--cobalt);
+  font-weight: 700;
   padding: 0 0.14em;
   border-radius: 5px;
   box-decoration-break: clone;
