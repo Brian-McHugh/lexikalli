@@ -1355,7 +1355,7 @@ function renderLoneQuizView() {
         <div class="field" style="margin-bottom:1.25rem;">
           <label for="lone-quiz-pool-select">Words to include</label>
           <select id="lone-quiz-pool-select">
-            <option value="all" ${qState.poolFilter === 'all' ? 'selected' : ''}>All lone words (${allCount})</option>
+            <option value="all" ${qState.poolFilter === 'all' ? 'selected' : ''}>All examples (${allCount})</option>
             <option value="unmastered" ${qState.poolFilter === 'unmastered' ? 'selected' : ''}>Needs practice (${practiceCount})</option>
             <option value="spelling" ${qState.poolFilter === 'spelling' ? 'selected' : ''}>Spelling Traps only</option>
             <option value="pronunciation" ${qState.poolFilter === 'pronunciation' ? 'selected' : ''}>Sound &amp; Stress only</option>
@@ -1408,7 +1408,7 @@ function renderLoneQuizView() {
         <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
           <button type="button" class="btn btn-primary" id="btn-lone-quiz-again">Practice Again</button>
           <button type="button" class="btn btn-secondary" id="btn-lone-quiz-setup">Change Settings</button>
-          <button type="button" class="btn btn-ghost" data-view="explore">Back to Lone Examples</button>
+          <button type="button" class="btn btn-ghost" data-view="explore">Back to Examples</button>
         </div>
       </div>
     `;

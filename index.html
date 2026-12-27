@@ -97,7 +97,7 @@
     </header>
 
     <main id="main-content" class="app-main">
-      <!-- TWO-TAB APP VERSION SWITCHER (Pairs vs. Lone Examples) -->
+      <!-- TWO-TAB APP VERSION SWITCHER (Examples vs. Pairs) -->
       <div class="version-tabs-shell">
         <div
           class="version-tablist"
@@ -109,11 +109,33 @@
           <button
             type="button"
             role="tab"
+            id="tab-lone"
+            class="version-tab"
+            data-app-mode="lone"
+            aria-selected="true"
+            focusgroupstart
+          >
+            <svg class="version-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <rect x="5" y="3.5" width="14" height="17" rx="2.5" />
+              <path d="M8.5 14h7M8.5 17h4.5" stroke-linecap="round" />
+            </svg>
+            <span class="version-tab-copy">
+              <span class="version-tab-title">
+                <span>Examples</span>
+                <span class="version-tab-count" id="tab-count-lone">66</span>
+              </span>
+              <span class="version-tab-sub">One word at a time</span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
             id="tab-pairs"
             class="version-tab"
             data-app-mode="pairs"
-            aria-selected="true"
-            focusgroupstart
+            aria-selected="false"
+            tabindex="-1"
           >
             <svg class="version-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
               <rect x="2.5" y="5" width="8.5" height="14" rx="2" />
@@ -127,47 +149,25 @@
               <span class="version-tab-sub">Side-by-side contrasts</span>
             </span>
           </button>
-
-          <button
-            type="button"
-            role="tab"
-            id="tab-lone"
-            class="version-tab"
-            data-app-mode="lone"
-            aria-selected="false"
-            tabindex="-1"
-          >
-            <svg class="version-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
-              <rect x="5" y="3.5" width="14" height="17" rx="2.5" />
-              <path d="M8.5 14h7M8.5 17h4.5" stroke-linecap="round" />
-            </svg>
-            <span class="version-tab-copy">
-              <span class="version-tab-title">
-                <span>Lone Examples</span>
-                <span class="version-tab-count" id="tab-count-lone">66</span>
-              </span>
-              <span class="version-tab-sub">One word at a time</span>
-            </span>
-          </button>
         </div>
       </div>
 
-      <div id="app-tabpanel" role="tabpanel" aria-labelledby="tab-pairs">
+      <div id="app-tabpanel" role="tabpanel" aria-labelledby="tab-lone">
         <!-- EXPLORE VIEW -->
         <section id="view-explore" class="view-section" aria-label="Visual card deck">
           <div class="hero-band">
             <div class="hero-copy">
-              <h1 class="hero-title" id="hero-title">See the trick, hear the difference.</h1>
+              <h1 class="hero-title" id="hero-title">One word, one unforgettable picture.</h1>
               <p class="hero-lead" id="hero-lead">
-                Hand-crafted visual cues and spoken contrasts for English spellings, pronunciations, and French <em>faux amis</em>.
+                Study one tricky English word at a time — its own cropped visual cue, pronunciation, and French clue.
               </p>
             </div>
             <div class="progress-summary" aria-label="Mastery progress">
               <div class="progress-top">
-                <span class="progress-label" id="mastery-label">Mastered</span>
-                <span class="progress-count" id="mastery-count">0 / 32</span>
+                <span class="progress-label" id="mastery-label">Mastered words</span>
+                <span class="progress-count" id="mastery-count">0 / 66</span>
               </div>
-              <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="32" aria-valuenow="0" id="mastery-bar">
+              <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="66" aria-valuenow="0" id="mastery-bar">
                 <div class="progress-fill" id="mastery-fill"></div>
               </div>
             </div>
@@ -191,7 +191,7 @@
                 <kbd class="search-kbd" aria-hidden="true">/</kbd>
               </div>
               <div class="controls-right-cluster">
-                <div class="lone-sort-group" id="lone-sort-group" role="group" aria-label="Sort lone examples" hidden>
+                <div class="lone-sort-group" id="lone-sort-group" role="group" aria-label="Sort examples">
                   <button type="button" class="sort-pill is-active" data-lone-sort="az" aria-pressed="true">A–Z</button>
                   <button type="button" class="sort-pill" data-lone-sort="shuffle" aria-pressed="false">Shuffle</button>
                   <button type="button" class="sort-pill" data-lone-sort="deck" aria-pressed="false">By Pair</button>
@@ -219,7 +219,7 @@
             </div>
           </div>
 
-          <div id="cards-grid" class="cards-grid" aria-live="polite"></div>
+          <div id="cards-grid" class="cards-grid is-lone-grid" aria-live="polite"></div>
 
           <div id="empty-state" class="empty-state" hidden>
             <p class="empty-title">No cards match that filter yet.</p>

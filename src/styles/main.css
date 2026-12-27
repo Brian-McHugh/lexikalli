@@ -2410,7 +2410,7 @@ dialog.modal[open]:where(:not([data-closing])) {
   border-radius: 3px 3px 0 0;
 }
 
-.version-tab[data-app-mode='lone'][aria-selected='true']::after {
+.version-tab[data-app-mode='pairs'][aria-selected='true']::after {
   border-block-end-color: var(--terracotta);
 }
 
@@ -2425,7 +2425,7 @@ dialog.modal[open]:where(:not([data-closing])) {
   color: var(--cobalt);
 }
 
-.version-tab[data-app-mode='lone'][aria-selected='true'] .version-tab-icon {
+.version-tab[data-app-mode='pairs'][aria-selected='true'] .version-tab-icon {
   color: var(--terracotta);
 }
 
@@ -2464,7 +2464,7 @@ dialog.modal[open]:where(:not([data-closing])) {
   color: var(--cobalt);
 }
 
-.version-tab[data-app-mode='lone'][aria-selected='true'] .version-tab-count {
+.version-tab[data-app-mode='pairs'][aria-selected='true'] .version-tab-count {
   background: var(--terracotta-soft);
   border-color: color-mix(in srgb, var(--terracotta) 25%, var(--border));
   color: var(--terracotta);

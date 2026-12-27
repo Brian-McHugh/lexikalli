@@ -9,7 +9,7 @@ const KEYS = {
   accent: 'lexikalli:accent:v1',
   colorScheme: 'lexikalli:color-scheme',
   voiceSettings: 'lexikalli:voice-settings:v1',
-  appMode: 'lexikalli:app-mode:v1',
+  appMode: 'lexikalli:app-mode:v2',
   loneSort: 'lexikalli:lone-sort:v1',
 };
 
@@ -119,15 +119,15 @@ export function saveColorSchemeOverride(mode) {
 export function loadAppMode() {
   try {
     const val = localStorage.getItem(KEYS.appMode);
-    return val === 'lone' ? 'lone' : 'pairs';
+    return val === 'pairs' ? 'pairs' : 'lone';
   } catch {
-    return 'pairs';
+    return 'lone';
   }
 }
 
 export function saveAppMode(mode) {
   try {
-    localStorage.setItem(KEYS.appMode, mode === 'lone' ? 'lone' : 'pairs');
+    localStorage.setItem(KEYS.appMode, mode === 'pairs' ? 'pairs' : 'lone');
   } catch {}
 }
 
