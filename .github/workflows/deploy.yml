@@ -30,6 +30,23 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Restore cached Gemini starter audio
+        uses: actions/cache@v4
+        with:
+          path: public/audio
+          key: lexikalli-audio-v1-${{ hashFiles('src/data/starterCards.js', 'scripts/generate-audio.mjs') }}
+          restore-keys: |
+            lexikalli-audio-v1-
+      - name: Pre-generate Gemini 3.8 starter audio (when GEMINI_API_KEY secret is set)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_SOFT_FAIL: '1'
+        run: |
+          if [ -n "$GEMINI_API_KEY" ]; then
+            npm run generate-audio
+          else
+            echo "GEMINI_API_KEY secret not set; skipping starter audio pre-generation."
+          fi
       - name: Build
         run: npm run build
       - name: Setup Pages

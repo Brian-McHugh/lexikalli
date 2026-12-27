@@ -291,9 +291,17 @@ async function resolveAudioBuffer(item, { slow, accent, voiceSettings, signal })
 
   // 1. Check bundled pre-generated Gemini starter audio if available
   const manifest = await loadBundledManifest();
-  const clipId = item?.cardId && item?.side ? `${item.cardId}:${item.side}:${speedKey}:${accent}` : null;
-  const fallbackClipId = item?.cardId && item?.side ? `${item.cardId}:${item.side}:${speedKey}` : null;
-  const bundledPath = (clipId && manifest?.clips?.[clipId]) || (fallbackClipId && manifest?.clips?.[fallbackClipId]);
+  const exactClipId = item?.cardId && item?.side ? `${item.cardId}:${item.side}:${speedKey}:${accent}` : null;
+  const exactFallbackId = item?.cardId && item?.side ? `${item.cardId}:${item.side}:${speedKey}` : null;
+  const normalClipId = item?.cardId && item?.side ? `${item.cardId}:${item.side}:normal:${accent}` : null;
+  const normalFallbackId = item?.cardId && item?.side ? `${item.cardId}:${item.side}:normal` : null;
+
+  const exactPath =
+    (exactClipId && manifest?.clips?.[exactClipId]) ||
+    (exactFallbackId && manifest?.clips?.[exactFallbackId]);
+  const normalPath =
+    (normalClipId && manifest?.clips?.[normalClipId]) ||
+    (normalFallbackId && manifest?.clips?.[normalFallbackId]);
 
   const wantsCustomGemini = voiceSettings?.engine === 'gemini' && Boolean(voiceSettings?.apiKey);
   const usingDefaultVoice =
@@ -302,10 +310,17 @@ async function resolveAudioBuffer(item, { slow, accent, voiceSettings, signal })
       voiceSettings.model === (manifest?.model || 'gemini-3.8-flash-tts') &&
       accent === (manifest?.accent || 'en-US'));
 
-  if (bundledPath && usingDefaultVoice) {
+  if (usingDefaultVoice && (exactPath || (slow && normalPath && !wantsCustomGemini))) {
+    const chosenPath = exactPath || normalPath;
+    const needsPitchPreservedSlow = Boolean(slow && !exactPath && normalPath);
     try {
-      const res = await fetch(`./audio/${bundledPath}`, { signal });
-      if (res.ok) return await res.arrayBuffer();
+      const res = await fetch(`./audio/${chosenPath}`, { signal });
+      if (res.ok) {
+        return {
+          buffer: await res.arrayBuffer(),
+          playbackRate: needsPitchPreservedSlow ? 0.74 : 1,
+        };
+      }
     } catch {}
   }
 
@@ -323,7 +338,7 @@ async function resolveAudioBuffer(item, { slow, accent, voiceSettings, signal })
   const cacheKey = `${voiceSettings.model}|${voiceSettings.voice}|${accent}|${speedKey}|${word.toLowerCase()}|${style}`;
 
   const cached = await getCachedAudio(cacheKey);
-  if (cached) return cached;
+  if (cached) return { buffer: cached, playbackRate: 1 };
 
   const wavBuffer = await fetchGeminiWav({
     word,
@@ -336,18 +351,45 @@ async function resolveAudioBuffer(item, { slow, accent, voiceSettings, signal })
 
   // Persist to IndexedDB asynchronously (don't block playback)
   putCachedAudio(cacheKey, wavBuffer.slice(0)).catch(() => {});
-  return wavBuffer;
+  return { buffer: wavBuffer, playbackRate: 1 };
 }
 
-function playWavWithWebAudio(arrayBuffer, seq) {
+function playWavClip(resolved, seq) {
+  const arrayBuffer = resolved?.buffer || resolved;
+  const playbackRate = resolved?.playbackRate || 1;
+
   return new Promise((resolve, reject) => {
     if (seq !== playSeq) {
       resolve(false);
       return;
     }
+
+    // Use HTMLAudioElement when pitch-preserved slow playback is needed
+    if (playbackRate !== 1) {
+      const blob = new Blob([arrayBuffer], { type: 'audio/wav' });
+      const url = URL.createObjectURL(blob);
+      const el = new Audio(url);
+      el.preservesPitch = true;
+      el.webkitPreservesPitch = true;
+      el.playbackRate = playbackRate;
+      el.onended = () => {
+        URL.revokeObjectURL(url);
+        resolve(true);
+      };
+      el.onerror = () => {
+        URL.revokeObjectURL(url);
+        // Fall through cleanly to Web Audio if HTMLAudio fails
+        playWavClip({ buffer: arrayBuffer, playbackRate: 1 }, seq).then(resolve, reject);
+      };
+      el.play().catch(() => {
+        URL.revokeObjectURL(url);
+        playWavClip({ buffer: arrayBuffer, playbackRate: 1 }, seq).then(resolve, reject);
+      });
+      return;
+    }
+
     const ctx = unlockAudioContext();
     if (!ctx) {
-      // Fallback to HTMLAudioElement if AudioContext unavailable
       const blob = new Blob([arrayBuffer], { type: 'audio/wav' });
       const url = URL.createObjectURL(blob);
       const el = new Audio(url);
@@ -480,7 +522,7 @@ export function speakWord(
       onStart?.();
 
       if (buffer) {
-        await playWavWithWebAudio(buffer, seq);
+        await playWavClip(buffer, seq);
       } else {
         await speakWithBrowser(word, { rate, accent, seq });
       }
@@ -555,7 +597,7 @@ export function compareWords(
       if (seq !== playSeq) return;
       onPhase?.('left');
       if (bufA) {
-        await playWavWithWebAudio(bufA, seq);
+        await playWavClip(bufA, seq);
       } else {
         await speakWithBrowser(wordA, { rate, accent, seq });
       }
@@ -575,7 +617,7 @@ export function compareWords(
 
       onPhase?.('right');
       if (bufB) {
-        await playWavWithWebAudio(bufB, seq);
+        await playWavClip(bufB, seq);
       } else {
         await speakWithBrowser(wordB, { rate, accent, seq });
       }

@@ -1,12 +1,20 @@
 #!/usr/bin/env node
 /**
- * Pre-generates studio-quality Gemini 3.8 Flash TTS WAV clips for all 16 starter
+ * Pre-generates studio-quality Gemini 3.8 TTS WAV clips for all 16 starter
  * cards into public/audio/ and updates public/audio/manifest.json.
+ *
+ * Designed to be rate-limit friendly in GitHub Actions (free tier & paid tier):
+ *   - Generates the 32 normal-speed clips by default (the browser plays Slow
+ *     at 0.74x with pitch preservation, or pass --include-slow for 64 clips).
+ *   - Skips any clip already present on disk / restored from Actions cache.
+ *   - Automatically backs off on per-minute (RPM) 429s and falls back from
+ *     gemini-3.8-flash-tts to gemini-3.8-flash-lite-tts if daily quota is hit.
+ *   - With GEMINI_SOFT_FAIL=1 (default in CI), preserves partial progress so
+ *     GitHub Pages always deploys cleanly and the next run resumes seamlessly.
  *
  * Usage:
  *   GEMINI_API_KEY="AIza..." npm run generate-audio
- *   # Optional overrides:
- *   GEMINI_VOICE=Sulafat GEMINI_ACCENT=en-US GEMINI_MODEL=gemini-3.8-flash-tts npm run generate-audio
+ *   GEMINI_API_KEY="AIza..." npm run generate-audio -- --include-slow
  */
 
 import fs from 'node:fs/promises';
@@ -20,18 +28,22 @@ const ROOT = path.resolve(__dirname, '..');
 const AUDIO_DIR = path.join(ROOT, 'public', 'audio');
 const INTERACTIONS_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 
-const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
-const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash-tts';
+const apiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
+const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.8-flash-tts';
+const fallbackModel =
+  primaryModel === 'gemini-3.8-flash-tts' ? 'gemini-3.8-flash-lite-tts' : 'gemini-3.8-flash-tts';
 const voice = process.env.GEMINI_VOICE || 'Sulafat';
 const accent = process.env.GEMINI_ACCENT || 'en-US';
+const includeSlow = process.argv.includes('--include-slow') || process.env.GEMINI_INCLUDE_SLOW === '1';
+const softFail = process.env.GEMINI_SOFT_FAIL === '1';
+const pacingMs = Number(process.env.GEMINI_DELAY_MS || 2200);
 
 if (!apiKey) {
-  console.error(
-    'Missing GEMINI_API_KEY. Export your Google AI Studio key before running:\n' +
-      '  GEMINI_API_KEY="AIza..." npm run generate-audio'
-  );
-  process.exit(1);
+  console.log('No GEMINI_API_KEY configured — skipping starter audio pre-generation.');
+  process.exit(0);
 }
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function extractAudioBase64(payload) {
   const steps = Array.isArray(payload?.steps) ? payload.steps : [];
@@ -45,10 +57,37 @@ function extractAudioBase64(payload) {
       }
     }
   }
+  const outputs = Array.isArray(payload?.outputs) ? payload.outputs : [];
+  for (let i = outputs.length - 1; i >= 0; i--) {
+    if (outputs[i]?.type === 'audio' && outputs[i]?.data) {
+      return outputs[i].data;
+    }
+  }
   return null;
 }
 
-async function generateClip(word, style) {
+function parseRetrySeconds(res, errText) {
+  const hdr = res.headers.get('retry-after');
+  if (hdr && /^\d+(\.\d+)?$/.test(hdr.trim())) {
+    return Math.ceil(Number(hdr.trim()));
+  }
+  const match = String(errText).match(/retry in\s+(?:(\d+)h)?(?:(\d+)m)?(\d+(?:\.\d+)?)s/i);
+  if (match) {
+    const h = Number(match[1] || 0);
+    const m = Number(match[2] || 0);
+    const s = Math.ceil(Number(match[3] || 0));
+    return h * 3600 + m * 60 + s;
+  }
+  return null;
+}
+
+function isDailyQuotaError(errText, retrySeconds) {
+  if (/per\s+day|RPD|daily/i.test(errText)) return true;
+  if (retrySeconds !== null && retrySeconds > 120) return true;
+  return false;
+}
+
+async function callGeminiTts(model, word, style) {
   const res = await fetch(INTERACTIONS_URL, {
     method: 'POST',
     headers: {
@@ -78,7 +117,11 @@ async function generateClip(word, style) {
 
   if (!res.ok) {
     const errText = await res.text();
-    throw new Error(`HTTP ${res.status}: ${errText.slice(0, 240)}`);
+    const err = new Error(`HTTP ${res.status}: ${errText.slice(0, 260)}`);
+    err.status = res.status;
+    err.body = errText;
+    err.retrySeconds = parseRetrySeconds(res, errText);
+    throw err;
   }
 
   const json = await res.json();
@@ -87,27 +130,72 @@ async function generateClip(word, style) {
   return Buffer.from(b64, 'base64');
 }
 
+async function generateWithResilience(activeModels, word, style) {
+  for (let mIdx = 0; mIdx < activeModels.length; mIdx++) {
+    const model = activeModels[mIdx];
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      try {
+        const wav = await callGeminiTts(model, word, style);
+        return { wav, model };
+      } catch (err) {
+        if (err.status === 401 || err.status === 403 || err.status === 400) {
+          throw err; // Auth or schema error — don't retry
+        }
+        if (err.status === 429) {
+          if (isDailyQuotaError(err.body || '', err.retrySeconds)) {
+            console.log(`\n  ↳ Daily quota reached on ${model}; switching fallback if available.`);
+            break; // try next model in activeModels
+          }
+          const waitSec = Math.min(65, Math.max(8, err.retrySeconds || attempt * 15));
+          console.log(`\n  ↳ Rate limited (429) on ${model}; waiting ${waitSec}s (attempt ${attempt}/4)…`);
+          await sleep(waitSec * 1000);
+          continue;
+        }
+        if (err.status >= 500 && attempt < 4) {
+          await sleep(attempt * 3000);
+          continue;
+        }
+        throw err;
+      }
+    }
+  }
+  const exhausted = new Error('All configured Gemini TTS models hit quota limits.');
+  exhausted.quotaExhausted = true;
+  throw exhausted;
+}
+
 async function main() {
   await fs.mkdir(AUDIO_DIR, { recursive: true });
   const manifestPath = path.join(AUDIO_DIR, 'manifest.json');
-  let manifest = { model, voice, accent, clips: {} };
+  const manifest = { model: primaryModel, voice, accent, clips: {} };
   try {
     const existing = JSON.parse(await fs.readFile(manifestPath, 'utf8'));
-    if (existing?.clips) manifest.clips = existing.clips;
+    if (existing?.clips && existing.voice === voice && existing.accent === accent) {
+      manifest.clips = existing.clips;
+    }
   } catch {}
 
+  // Build job queue: ALL normal-speed clips first (starting with lose/loose & divergence/divorce),
+  // followed by optional slow clips if --include-slow is passed.
+  const speeds = includeSlow ? [false, true] : [false];
   const jobs = [];
-  for (const card of STARTER_CARDS) {
-    for (const sideKey of ['left', 'right']) {
-      const side = card[sideKey];
-      if (!side?.word) continue;
-      for (const slow of [false, true]) {
+  for (const slow of speeds) {
+    for (const card of STARTER_CARDS) {
+      for (const sideKey of ['left', 'right']) {
+        const side = card[sideKey];
+        if (!side?.word) continue;
         jobs.push({ card, sideKey, side, slow });
       }
     }
   }
 
-  console.log(`Generating ${jobs.length} Gemini clips (${model}, voice=${voice}, accent=${accent})…`);
+  let activeModels = [primaryModel, fallbackModel];
+  let generated = 0;
+  let skipped = 0;
+
+  console.log(
+    `Starter audio sync: ${jobs.length} target clips (voice=${voice}, accent=${accent}, models=${activeModels.join(' -> ')})`
+  );
 
   for (let i = 0; i < jobs.length; i++) {
     const { card, sideKey, side, slow } = jobs[i];
@@ -119,7 +207,7 @@ async function main() {
     if (manifest.clips[clipKey]) {
       try {
         await fs.access(filePath);
-        console.log(`[${i + 1}/${jobs.length}] Skip existing ${filename}`);
+        skipped += 1;
         continue;
       } catch {}
     }
@@ -133,18 +221,38 @@ async function main() {
       partOfSpeech: side.partOfSpeech || '',
     });
 
-    process.stdout.write(`[${i + 1}/${jobs.length}] ${side.word} (${speedKey})… `);
-    const wav = await generateClip(side.word, style);
-    await fs.writeFile(filePath, wav);
-    manifest.clips[clipKey] = filename;
-    await fs.writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
-    console.log(`ok (${(wav.length / 1024).toFixed(1)} KB)`);
+    process.stdout.write(`[${i + 1}/${jobs.length}] Generating "${side.word}" (${speedKey})… `);
+    try {
+      const { wav, model } = await generateWithResilience(activeModels, side.word, style);
+      if (model !== activeModels[0]) {
+        activeModels = [model];
+      }
+      await fs.writeFile(filePath, wav);
+      manifest.clips[clipKey] = filename;
+      await fs.writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+      generated += 1;
+      console.log(`ok via ${model} (${(wav.length / 1024).toFixed(1)} KB)`);
+      if (i < jobs.length - 1 && pacingMs > 0) {
+        await sleep(pacingMs);
+      }
+    } catch (err) {
+      console.error(`\nStopped at clip ${i + 1}/${jobs.length}: ${err.message}`);
+      if (softFail) {
+        console.warn(
+          `GEMINI_SOFT_FAIL=1 enabled — keeping ${Object.keys(manifest.clips).length} ready clips so deployment continues.`
+        );
+        return;
+      }
+      process.exit(1);
+    }
   }
 
-  console.log(`\nDone! Bundled audio manifest written to public/audio/manifest.json`);
+  console.log(
+    `\nDone! ${generated} newly generated, ${skipped} reused from cache (${Object.keys(manifest.clips).length} total bundled clips).`
+  );
 }
 
 main().catch((err) => {
   console.error('\nFailed:', err.message);
-  process.exit(1);
+  process.exit(softFail ? 0 : 1);
 });

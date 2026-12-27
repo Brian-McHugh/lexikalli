@@ -28,14 +28,14 @@ npm run dev
 3. Paste your Google AI Studio API key and click **Save Key** (kept strictly in your browser's `localStorage` — never uploaded to GitHub).
 4. Pick a studio voice (e.g. **Sulafat**, **Erinome**, **Aoede**, or **Kore**) and tap **Test "divergence vs. divorce"**.
 
-### Option 2: Pre-generate Bundled Starter Audio (zero API key needed for Kalli!)
-Run the included generator script once on your MacBook with your AI Studio key to bake Gemini 3.8 Flash TTS `.wav` files into `public/audio/`:
+### Option 2: Pre-generate Bundled Starter Audio via GitHub Actions Secret (zero key needed for Kalli!)
+Add your AI Studio API key once under **GitHub → Settings → Secrets and variables → Actions → New repository secret** named `GEMINI_API_KEY`. When **Deploy LexiKalli to GitHub Pages** runs, it automatically generates Gemini 3.8 studio `.wav` clips for all 16 starter cards, caches them across deploys, and bakes them into the published site so Kalli hears studio pronunciation immediately on her iPhone with zero setup.
+
+You can also run the generator locally on your MacBook:
 
 ```bash
 GEMINI_API_KEY="your-ai-studio-key" npm run generate-audio
 ```
-
-Commit `public/audio/` (never commit `.env` or your API key!) and push to `main` — Kalli will hear studio Gemini pronunciation for all 16 starter cards immediately on her iPhone without entering any key.
 
 ## Pin to iPhone Home Screen
 
