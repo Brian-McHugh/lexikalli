@@ -501,3 +501,78 @@ export function renderCardVisual(card, { eager = false } = {}) {
   }
   return renderCustomTemplate(card.illustration || 'twin-letters', card);
 }
+
+/**
+ * Renders an individual ("lone") word visual by cleanly slicing out only that word's
+ * panel from a 2-panel diptych or 3-panel triptych photo (with no center divider line).
+ */
+export function renderLoneVisual(card, sideKey, { eager = false, showCaption = true } = {}) {
+  const side = card?.[sideKey];
+  const wordLabel = escapeXml(side?.word || card?.title || 'Word');
+  const cap = showCaption && side?.photoCaption ? escapeXml(side.photoCaption) : '';
+  const loadingAttr = eager ? 'eager' : 'lazy';
+  const fetchPriorityAttr = eager ? ' fetchpriority="high"' : '';
+
+  if (card?.customImage) {
+    return `
+      <figure class="photo-solo slice-1">
+        <img
+          class="mnemonic-photo-solo"
+          src="${escapeXml(card.customImage)}"
+          alt="Visual memory cue for ${wordLabel}"
+          loading="${loadingAttr}"
+          decoding="async"${fetchPriorityAttr}
+        />
+        ${
+          cap
+            ? `<figcaption class="photo-captions is-solo" aria-hidden="true"><span class="photo-cap cap-${escapeXml(sideKey)}">${cap}</span></figcaption>`
+            : ''
+        }
+      </figure>
+    `;
+  }
+
+  if (card?.photo) {
+    const panelCount = card.third?.word ? 3 : card.right?.word ? 2 : 1;
+    let sliceClass = 'slice-1';
+    if (panelCount === 2) {
+      sliceClass = sideKey === 'right' ? 'slice-2-right' : 'slice-2-left';
+    } else if (panelCount === 3) {
+      sliceClass =
+        sideKey === 'third' ? 'slice-3-right' : sideKey === 'right' ? 'slice-3-center' : 'slice-3-left';
+    }
+
+    return `
+      <figure class="photo-solo ${sliceClass}">
+        <img
+          class="mnemonic-photo-solo"
+          src="${escapeXml(card.photo)}"
+          alt="Photorealistic visual cue for ${wordLabel}"
+          width="840"
+          height="472"
+          loading="${loadingAttr}"
+          decoding="async"${fetchPriorityAttr}
+        />
+        ${
+          cap
+            ? `<figcaption class="photo-captions is-solo" aria-hidden="true"><span class="photo-cap cap-${escapeXml(sideKey)}">${cap}</span></figcaption>`
+            : ''
+        }
+      </figure>
+    `;
+  }
+
+  const phonetic = side?.phonetic ? escapeXml(side.phonetic) : '';
+  return `
+    <div class="request-solo side-${escapeXml(sideKey)}" role="img" aria-label="Word card for ${wordLabel}">
+      <span class="request-solo-word">${wordLabel}</span>
+      ${phonetic ? `<span class="request-solo-phonetic">${phonetic}</span>` : ''}
+      ${
+        card?.isRequest
+          ? '<span class="request-draft-pill">Card request · ready to refine</span>'
+          : ''
+      }
+    </div>
+  `;
+}
+

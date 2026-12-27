@@ -9,6 +9,8 @@ const KEYS = {
   accent: 'lexikalli:accent:v1',
   colorScheme: 'lexikalli:color-scheme',
   voiceSettings: 'lexikalli:voice-settings:v1',
+  appMode: 'lexikalli:app-mode:v1',
+  loneSort: 'lexikalli:lone-sort:v1',
 };
 
 export const DEFAULT_VOICE_SETTINGS = {
@@ -111,6 +113,37 @@ export function saveColorSchemeOverride(mode) {
     } else {
       localStorage.removeItem(KEYS.colorScheme);
     }
+  } catch {}
+}
+
+export function loadAppMode() {
+  try {
+    const val = localStorage.getItem(KEYS.appMode);
+    return val === 'lone' ? 'lone' : 'pairs';
+  } catch {
+    return 'pairs';
+  }
+}
+
+export function saveAppMode(mode) {
+  try {
+    localStorage.setItem(KEYS.appMode, mode === 'lone' ? 'lone' : 'pairs');
+  } catch {}
+}
+
+export function loadLoneSort() {
+  try {
+    const val = localStorage.getItem(KEYS.loneSort);
+    return val === 'deck' || val === 'shuffle' ? val : 'az';
+  } catch {
+    return 'az';
+  }
+}
+
+export function saveLoneSort(sort) {
+  try {
+    const clean = sort === 'deck' || sort === 'shuffle' ? sort : 'az';
+    localStorage.setItem(KEYS.loneSort, clean);
   } catch {}
 }
 

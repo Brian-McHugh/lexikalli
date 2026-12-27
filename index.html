@@ -97,81 +97,145 @@
     </header>
 
     <main id="main-content" class="app-main">
-      <!-- EXPLORE VIEW -->
-      <section id="view-explore" class="view-section" aria-label="Visual card deck">
-        <div class="hero-band">
-          <div class="hero-copy">
-            <h1 class="hero-title">See the trick, hear the difference.</h1>
-            <p class="hero-lead">
-              Hand-crafted visual cues and spoken contrasts for English spellings, pronunciations, and French <em>faux amis</em>.
-            </p>
-          </div>
-          <div class="progress-summary" aria-label="Mastery progress">
-            <div class="progress-top">
-              <span class="progress-label">Mastered</span>
-              <span class="progress-count" id="mastery-count">0 / 16</span>
-            </div>
-            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="16" aria-valuenow="0" id="mastery-bar">
-              <div class="progress-fill" id="mastery-fill"></div>
-            </div>
-          </div>
+      <!-- TWO-TAB APP VERSION SWITCHER (Pairs vs. Lone Examples) -->
+      <div class="version-tabs-shell">
+        <div
+          class="version-tablist"
+          id="app-version-tablist"
+          role="tablist"
+          focusgroup="tablist nomemory"
+          aria-label="App version"
+        >
+          <button
+            type="button"
+            role="tab"
+            id="tab-pairs"
+            class="version-tab"
+            data-app-mode="pairs"
+            aria-selected="true"
+            focusgroupstart
+          >
+            <svg class="version-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <rect x="2.5" y="5" width="8.5" height="14" rx="2" />
+              <rect x="13" y="5" width="8.5" height="14" rx="2" />
+            </svg>
+            <span class="version-tab-copy">
+              <span class="version-tab-title">
+                <span>Pairs</span>
+                <span class="version-tab-count" id="tab-count-pairs">32</span>
+              </span>
+              <span class="version-tab-sub">Side-by-side contrasts</span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            id="tab-lone"
+            class="version-tab"
+            data-app-mode="lone"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            <svg class="version-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <rect x="5" y="3.5" width="14" height="17" rx="2.5" />
+              <path d="M8.5 14h7M8.5 17h4.5" stroke-linecap="round" />
+            </svg>
+            <span class="version-tab-copy">
+              <span class="version-tab-title">
+                <span>Lone Examples</span>
+                <span class="version-tab-count" id="tab-count-lone">66</span>
+              </span>
+              <span class="version-tab-sub">One word at a time</span>
+            </span>
+          </button>
         </div>
+      </div>
 
-        <div class="controls-bar" role="region" aria-label="Search and filter cards">
-          <div class="controls-top-row">
-            <div class="search-field">
-              <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <circle cx="11" cy="11" r="8" />
-                <path d="M21 21l-4.35-4.35" stroke-linecap="round" />
-              </svg>
-              <label for="search-input" class="visually-hidden">Search words, French equivalents, or memory hooks</label>
-              <input
-                type="search"
-                id="search-input"
-                placeholder="Search words, French clues, sounds…"
-                autocomplete="off"
-                spellcheck="false"
-              />
-              <kbd class="search-kbd" aria-hidden="true">/</kbd>
+      <div id="app-tabpanel" role="tabpanel" aria-labelledby="tab-pairs">
+        <!-- EXPLORE VIEW -->
+        <section id="view-explore" class="view-section" aria-label="Visual card deck">
+          <div class="hero-band">
+            <div class="hero-copy">
+              <h1 class="hero-title" id="hero-title">See the trick, hear the difference.</h1>
+              <p class="hero-lead" id="hero-lead">
+                Hand-crafted visual cues and spoken contrasts for English spellings, pronunciations, and French <em>faux amis</em>.
+              </p>
             </div>
-            <button type="button" class="voice-pill" id="btn-voice-pill" aria-label="Configure voice model and Gemini AI Studio key">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" stroke-linecap="round" />
-              </svg>
-              <span id="voice-pill-label">Voice: Browser · Use Gemini AI</span>
-            </button>
+            <div class="progress-summary" aria-label="Mastery progress">
+              <div class="progress-top">
+                <span class="progress-label" id="mastery-label">Mastered</span>
+                <span class="progress-count" id="mastery-count">0 / 32</span>
+              </div>
+              <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="32" aria-valuenow="0" id="mastery-bar">
+                <div class="progress-fill" id="mastery-fill"></div>
+              </div>
+            </div>
           </div>
 
-          <div class="filter-strip" id="filter-chips" role="group" aria-label="Filter deck by category">
-            <button type="button" class="chip is-active" data-filter="all" aria-pressed="true">All <span class="chip-n" data-count="all"></span></button>
-            <button type="button" class="chip" data-filter="spelling" aria-pressed="false">Spelling <span class="chip-n" data-count="spelling"></span></button>
-            <button type="button" class="chip" data-filter="pronunciation" aria-pressed="false">Pronunciation <span class="chip-n" data-count="pronunciation"></span></button>
-            <button type="button" class="chip" data-filter="homophone" aria-pressed="false">Homophones <span class="chip-n" data-count="homophone"></span></button>
-            <button type="button" class="chip" data-filter="rule-breaker" aria-pressed="false">Rule-Breakers <span class="chip-n" data-count="rule-breaker"></span></button>
-            <button type="button" class="chip" data-filter="faux-ami" aria-pressed="false">Faux Amis <span class="chip-n" data-count="faux-ami"></span></button>
-            <button type="button" class="chip" data-filter="starred" aria-pressed="false">★ Starred <span class="chip-n" data-count="starred"></span></button>
-            <button type="button" class="chip" data-filter="unmastered" aria-pressed="false">To Practice <span class="chip-n" data-count="unmastered"></span></button>
-            <button type="button" class="chip" data-filter="custom" aria-pressed="false">My Cards <span class="chip-n" data-count="custom"></span></button>
+          <div class="controls-bar" role="region" aria-label="Search and filter cards">
+            <div class="controls-top-row">
+              <div class="search-field">
+                <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="M21 21l-4.35-4.35" stroke-linecap="round" />
+                </svg>
+                <label for="search-input" class="visually-hidden">Search words, French equivalents, or memory hooks</label>
+                <input
+                  type="search"
+                  id="search-input"
+                  placeholder="Search words, French clues, sounds…"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <kbd class="search-kbd" aria-hidden="true">/</kbd>
+              </div>
+              <div class="controls-right-cluster">
+                <div class="lone-sort-group" id="lone-sort-group" role="group" aria-label="Sort lone examples" hidden>
+                  <button type="button" class="sort-pill is-active" data-lone-sort="az" aria-pressed="true">A–Z</button>
+                  <button type="button" class="sort-pill" data-lone-sort="shuffle" aria-pressed="false">Shuffle</button>
+                  <button type="button" class="sort-pill" data-lone-sort="deck" aria-pressed="false">By Pair</button>
+                </div>
+                <button type="button" class="voice-pill" id="btn-voice-pill" aria-label="Configure voice model and Gemini AI Studio key">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" stroke-linecap="round" />
+                  </svg>
+                  <span id="voice-pill-label">Voice: Browser · Use Gemini AI</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="filter-strip" id="filter-chips" role="group" aria-label="Filter deck by category">
+              <button type="button" class="chip is-active" data-filter="all" aria-pressed="true">All <span class="chip-n" data-count="all"></span></button>
+              <button type="button" class="chip" data-filter="spelling" aria-pressed="false">Spelling <span class="chip-n" data-count="spelling"></span></button>
+              <button type="button" class="chip" data-filter="pronunciation" aria-pressed="false">Pronunciation <span class="chip-n" data-count="pronunciation"></span></button>
+              <button type="button" class="chip" data-filter="homophone" aria-pressed="false">Homophones <span class="chip-n" data-count="homophone"></span></button>
+              <button type="button" class="chip" data-filter="rule-breaker" aria-pressed="false">Rule-Breakers <span class="chip-n" data-count="rule-breaker"></span></button>
+              <button type="button" class="chip" data-filter="faux-ami" aria-pressed="false">Faux Amis <span class="chip-n" data-count="faux-ami"></span></button>
+              <button type="button" class="chip" data-filter="starred" aria-pressed="false">★ Starred <span class="chip-n" data-count="starred"></span></button>
+              <button type="button" class="chip" data-filter="unmastered" aria-pressed="false">To Practice <span class="chip-n" data-count="unmastered"></span></button>
+              <button type="button" class="chip" data-filter="custom" aria-pressed="false">My Cards <span class="chip-n" data-count="custom"></span></button>
+            </div>
           </div>
-        </div>
 
-        <div id="cards-grid" class="cards-grid" aria-live="polite"></div>
+          <div id="cards-grid" class="cards-grid" aria-live="polite"></div>
 
-        <div id="empty-state" class="empty-state" hidden>
-          <p class="empty-title">No cards match that filter yet.</p>
-          <p class="empty-sub">Clear your search or add a brand-new visual trick to the deck.</p>
-          <div class="empty-actions">
-            <button type="button" class="btn btn-secondary" id="btn-reset-filters">Show All Cards</button>
-            <button type="button" class="btn btn-primary" id="btn-empty-add">+ Add Custom Card</button>
+          <div id="empty-state" class="empty-state" hidden>
+            <p class="empty-title">No cards match that filter yet.</p>
+            <p class="empty-sub">Clear your search or add a brand-new visual trick to the deck.</p>
+            <div class="empty-actions">
+              <button type="button" class="btn btn-secondary" id="btn-reset-filters">Show All Cards</button>
+              <button type="button" class="btn btn-primary" id="btn-empty-add">+ Add Custom Card</button>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- PRACTICE / QUIZ VIEW -->
-      <section id="view-quiz" class="view-section" hidden aria-label="Interactive practice quiz">
-        <div class="quiz-shell" id="quiz-container"></div>
-      </section>
+        <!-- PRACTICE / QUIZ VIEW -->
+        <section id="view-quiz" class="view-section" hidden aria-label="Interactive practice quiz">
+          <div class="quiz-shell" id="quiz-container"></div>
+        </section>
+      </div>
     </main>
 
     <!-- Mobile bottom navigation bar (iPhone friendly with safe-area padding) -->

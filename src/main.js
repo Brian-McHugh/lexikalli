@@ -1,18 +1,22 @@
 import './styles/main.css';
 import { CATEGORIES, STARTER_CARDS } from './data/starterCards.js';
-import { renderCardVisual } from './visuals/illustrations.js';
+import { renderCardVisual, renderLoneVisual } from './visuals/illustrations.js';
 import {
   buildShareUrl,
   clearShareHash,
   loadAccent,
+  loadAppMode,
   loadColorSchemeOverride,
   loadCustomCards,
+  loadLoneSort,
   loadProgress,
   loadVoiceSettings,
   readSharedCardsFromHash,
   saveAccent,
+  saveAppMode,
   saveColorSchemeOverride,
   saveCustomCards,
+  saveLoneSort,
   saveProgress,
   saveVoiceSettings,
   stripAnnotations,
@@ -46,6 +50,9 @@ function getCategoryMeta(categoryId) {
 }
 
 const state = {
+  appMode: loadAppMode(), // 'pairs' | 'lone'
+  loneSort: loadLoneSort(), // 'az' | 'shuffle' | 'deck'
+  loneShuffleIds: [],
   view: 'explore', // 'explore' | 'quiz'
   filter: 'all',
   search: '',
@@ -54,8 +61,9 @@ const state = {
   accent: loadAccent(),
   voiceSettings: loadVoiceSettings(),
   activeDetailId: null,
+  activeDetailLoneId: null,
   speakingCardId: null,
-  speakingSide: null, // 'left' | 'right' | null
+  speakingSide: null, // 'left' | 'right' | 'third' | null
   audioLoading: false,
   editingCard: null,
   pendingDeleteConfirm: false,
@@ -63,12 +71,22 @@ const state = {
   quiz: {
     phase: 'setup', // 'setup' | 'active' | 'summary'
     mode: 'mixed', // 'mixed' | 'context' | 'audio'
-    poolFilter: 'all', // 'all' | 'unmastered' | 'spelling' | 'pronunciation' | 'rule-breaker' | 'faux-ami'
+    poolFilter: 'all', // 'all' | 'unmastered' | 'spelling' | 'pronunciation' | 'homophone' | 'rule-breaker' | 'faux-ami'
     questions: [],
     index: 0,
     score: 0,
-    answered: null, // 'left' | 'right' | null
+    answered: null, // 'left' | 'right' | 'third' | null
     showHint: false,
+    missed: [],
+  },
+  loneQuiz: {
+    phase: 'setup', // 'setup' | 'active' | 'summary'
+    mode: 'visual', // 'visual' | 'audio'
+    poolFilter: 'all',
+    questions: [],
+    index: 0,
+    score: 0,
+    revealed: false,
     missed: [],
   },
 };
@@ -170,6 +188,126 @@ function getFilteredCards() {
   });
 }
 
+function getLoneId(cardId, sideKey) {
+  return `lone:${cardId}:${sideKey}`;
+}
+
+function maskExampleWord(example = '', fallbackWord = '') {
+  if (!example) return '';
+  if (/\[[^\]]+\]/.test(example)) {
+    return example.replace(/\[([^\]]+)\]/g, '___');
+  }
+  if (fallbackWord) {
+    const escaped = fallbackWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return example.replace(new RegExp(`\\b${escaped}\\b`, 'i'), '___');
+  }
+  return example;
+}
+
+function getAllLoneEntries() {
+  const entries = [];
+  for (const card of getAllCards()) {
+    const sides = ['left', 'right', 'third'].filter((k) => card[k]?.word);
+    const wordsLower = sides.map((k) => card[k].word.trim().toLowerCase());
+    for (const sideKey of sides) {
+      const side = card[sideKey];
+      const wLower = side.word.trim().toLowerCase();
+      const isHeteronym = wordsLower.filter((w) => w === wLower).length > 1;
+      const displayTitle = isHeteronym && side.partOfSpeech ? `${side.word} · ${side.partOfSpeech}` : side.word;
+      entries.push({
+        loneId: getLoneId(card.id, sideKey),
+        card,
+        sideKey,
+        side,
+        isHeteronym,
+        displayTitle,
+        maskedExample: maskExampleWord(side.example, side.word),
+      });
+    }
+  }
+  return entries;
+}
+
+function buildSeparatedShuffle(entries) {
+  const arr = [...entries];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  // Gently separate words from the same parent card so pairs don't sit adjacent
+  for (let i = 1; i < arr.length; i++) {
+    if (arr[i].card.id === arr[i - 1].card.id) {
+      const swapIdx = arr.findIndex(
+        (candidate, idx) =>
+          idx > i &&
+          candidate.card.id !== arr[i - 1].card.id &&
+          candidate.card.id !== arr[i].card.id
+      );
+      if (swapIdx !== -1) {
+        [arr[i], arr[swapIdx]] = [arr[swapIdx], arr[i]];
+      }
+    }
+  }
+  return arr.map((e) => e.loneId);
+}
+
+function getOrderedLoneEntries() {
+  const entries = getAllLoneEntries();
+  if (state.loneSort === 'deck') return entries;
+  if (state.loneSort === 'shuffle') {
+    const byId = new Map(entries.map((e) => [e.loneId, e]));
+    const valid =
+      state.loneShuffleIds.length === entries.length &&
+      state.loneShuffleIds.every((id) => byId.has(id));
+    if (!valid) {
+      state.loneShuffleIds = buildSeparatedShuffle(entries);
+    }
+    return state.loneShuffleIds.map((id) => byId.get(id)).filter(Boolean);
+  }
+  return [...entries].sort((a, b) => {
+    const cmp = a.side.word.localeCompare(b.side.word, 'en', { sensitivity: 'base' });
+    if (cmp !== 0) return cmp;
+    return (a.side.partOfSpeech || '').localeCompare(b.side.partOfSpeech || '', 'en');
+  });
+}
+
+function getFilteredLoneEntries() {
+  const ordered = getOrderedLoneEntries();
+  const q = state.search.trim().toLowerCase();
+
+  return ordered.filter((entry) => {
+    const { loneId, card, side } = entry;
+    const prog = getCardProgress(loneId);
+    if (state.filter === 'spelling' && card.category !== 'spelling') return false;
+    if (state.filter === 'pronunciation' && card.category !== 'pronunciation') return false;
+    if (state.filter === 'homophone' && card.category !== 'homophone') return false;
+    if (state.filter === 'rule-breaker' && card.category !== 'rule-breaker') return false;
+    if (state.filter === 'faux-ami' && card.category !== 'faux-ami') return false;
+    if (state.filter === 'starred' && !prog.starred) return false;
+    if (state.filter === 'unmastered' && prog.mastered) return false;
+    if (state.filter === 'custom' && card.isStarter) return false;
+
+    if (!q) return true;
+    const haystack = [
+      side.word,
+      side.phonetic,
+      side.ipa,
+      side.frenchEquiv,
+      side.hook,
+      side.example,
+      side.photoCaption,
+      side.partOfSpeech,
+      card.comment,
+      getCategoryMeta(card.category).label,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+
+    return haystack.includes(q);
+  });
+}
+
 let toastTimer = null;
 function showToast(message) {
   const toast = document.getElementById('toast');
@@ -245,9 +383,21 @@ window.addEventListener('storage', (e) => {
 // ============================================================================
 
 function updateCountsAndProgress() {
-  const all = getAllCards();
-  const total = all.length;
-  const masteredCount = all.filter((c) => getCardProgress(c.id).mastered).length;
+  const allPairs = getAllCards();
+  const allLone = getAllLoneEntries();
+  const isLone = state.appMode === 'lone';
+
+  const pairsBadge = document.getElementById('tab-count-pairs');
+  const loneBadge = document.getElementById('tab-count-lone');
+  if (pairsBadge) pairsBadge.textContent = String(allPairs.length);
+  if (loneBadge) loneBadge.textContent = String(allLone.length);
+
+  const items = isLone
+    ? allLone.map((e) => ({ id: e.loneId, category: e.card.category, isStarter: e.card.isStarter }))
+    : allPairs.map((c) => ({ id: c.id, category: c.category, isStarter: c.isStarter }));
+
+  const total = items.length;
+  const masteredCount = items.filter((item) => getCardProgress(item.id).mastered).length;
   const pct = total ? Math.round((masteredCount / total) * 100) : 0;
 
   const countEl = document.getElementById('mastery-count');
@@ -262,14 +412,14 @@ function updateCountsAndProgress() {
 
   const counts = {
     all: total,
-    spelling: all.filter((c) => c.category === 'spelling').length,
-    pronunciation: all.filter((c) => c.category === 'pronunciation').length,
-    homophone: all.filter((c) => c.category === 'homophone').length,
-    'rule-breaker': all.filter((c) => c.category === 'rule-breaker').length,
-    'faux-ami': all.filter((c) => c.category === 'faux-ami').length,
-    starred: all.filter((c) => getCardProgress(c.id).starred).length,
-    unmastered: all.filter((c) => !getCardProgress(c.id).mastered).length,
-    custom: all.filter((c) => !c.isStarter).length,
+    spelling: items.filter((i) => i.category === 'spelling').length,
+    pronunciation: items.filter((i) => i.category === 'pronunciation').length,
+    homophone: items.filter((i) => i.category === 'homophone').length,
+    'rule-breaker': items.filter((i) => i.category === 'rule-breaker').length,
+    'faux-ami': items.filter((i) => i.category === 'faux-ami').length,
+    starred: items.filter((i) => getCardProgress(i.id).starred).length,
+    unmastered: items.filter((i) => !getCardProgress(i.id).mastered).length,
+    custom: items.filter((i) => !i.isStarter).length,
   };
 
   Object.entries(counts).forEach(([key, val]) => {
@@ -402,10 +552,141 @@ function renderCardMarkup(card, idx = 0) {
   `;
 }
 
+function renderLoneCardMarkup(entry, idx = 0) {
+  const { loneId, card, sideKey, side, displayTitle } = entry;
+  const prog = getCardProgress(loneId);
+  const cat = getCategoryMeta(card.category);
+  const isSpeakingThis = state.speakingCardId === card.id && state.speakingSide === sideKey;
+  const hookCopy = side.hook || card.comment || card.visualRule || '';
+  const hasSoundMeta = Boolean(side.phonetic || side.ipa || side.syllables?.length);
+  const showSecondaryTag = !card.isStarter && cat.id !== 'request';
+
+  return `
+    <div class="card-slot">
+      <article class="lexi-card lexi-card-lone ${prog.mastered ? 'is-mastered' : ''}" data-lone-id="${escapeHtml(loneId)}">
+        <div class="card-top-bar">
+          <div class="card-top-meta">
+            <span class="cat-tag cat-${escapeHtml(cat.id)}">${escapeHtml(cat.shortLabel)}</span>
+            ${showSecondaryTag ? `<span class="custom-tag">${card.isRequest ? 'Request' : 'Custom'}</span>` : ''}
+          </div>
+          <div class="card-top-actions">
+            <button
+              type="button"
+              class="mini-icon-btn ${prog.starred ? 'is-starred' : ''}"
+              data-action="toggle-star"
+              data-id="${escapeHtml(loneId)}"
+              aria-label="${prog.starred ? 'Remove star from' : 'Star'} ${escapeHtml(displayTitle)}"
+              aria-pressed="${prog.starred}"
+              title="Star for quick review"
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="${prog.starred ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="mini-icon-btn ${prog.mastered ? 'is-mastered' : ''}"
+              data-action="toggle-mastered"
+              data-id="${escapeHtml(loneId)}"
+              aria-label="${prog.mastered ? 'Unmark mastered for' : 'Mark mastered for'} ${escapeHtml(displayTitle)}"
+              aria-pressed="${prog.mastered}"
+              title="${prog.mastered ? 'Mastered!' : 'Mark as mastered'}"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="${prog.mastered ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+                <circle cx="12" cy="12" r="9.5" />
+                <path d="M8.5 12.2l2.4 2.4 4.8-5.1" stroke="${prog.mastered ? 'var(--surface)' : 'currentColor'}" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="card-visual-trigger"
+          data-action="open-lone-detail"
+          data-lone-id="${escapeHtml(loneId)}"
+          aria-label="Open visual trick for ${escapeHtml(displayTitle)}"
+        >
+          ${renderLoneVisual(card, sideKey, { eager: idx < 6 })}
+        </button>
+
+        <div class="card-body">
+          <div class="word-solo-box side-${sideKey} ${isSpeakingThis ? 'is-speaking' : ''}" data-side-pill="${escapeHtml(card.id)}:${sideKey}">
+            <div class="word-solo-head">
+              <span class="word-solo-display">${renderAnnotatedWord(side.annotated, side.word)}</span>
+              ${side.partOfSpeech ? `<span class="word-solo-pos">${escapeHtml(side.partOfSpeech)}</span>` : ''}
+            </div>
+            ${side.frenchEquiv ? `<span class="word-solo-fr">${escapeHtml(side.frenchEquiv)}</span>` : ''}
+            ${
+              hasSoundMeta
+                ? `
+              <div class="word-solo-sound">
+                <span class="word-solo-sound-left">
+                  <span class="phonetic-cue">${escapeHtml(side.phonetic || '')}</span>
+                  ${side.ipa ? `<span class="word-solo-ipa">${escapeHtml(side.ipa)}</span>` : ''}
+                </span>
+                ${renderStressSkyline(side.syllables)}
+              </div>
+            `
+                : ''
+            }
+          </div>
+
+          <p class="card-rule ${hookCopy ? '' : 'is-placeholder'}">
+            ${escapeHtml(hookCopy || 'Saved request — ready for visual tricks & tips.')}
+          </p>
+
+          <div class="card-footer-actions">
+            ${
+              isSpeechSupported(state.voiceSettings)
+                ? `
+              <button
+                type="button"
+                class="speak-btn ${isSpeakingThis ? 'is-playing' : ''}"
+                data-action="speak-single"
+                data-word="${escapeHtml(side.word)}"
+                data-rate="0.94"
+                data-card-id="${escapeHtml(card.id)}"
+                data-side="${sideKey}"
+                aria-label="Listen to ${escapeHtml(displayTitle)}"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" stroke-linecap="round" />
+                </svg>
+                <span>Listen</span>
+              </button>
+            `
+                : '<span></span>'
+            }
+            <button type="button" class="open-card-btn" data-action="open-lone-detail" data-lone-id="${escapeHtml(loneId)}">
+              <span>${card.isRequest ? 'View / Share' : 'Full Trick'}</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+      </article>
+    </div>
+  `;
+}
+
 function renderExploreGrid() {
   updateCountsAndProgress();
   const grid = document.getElementById('cards-grid');
   const empty = document.getElementById('empty-state');
+
+  if (state.appMode === 'lone') {
+    const entries = getFilteredLoneEntries();
+    if (!entries.length) {
+      grid.innerHTML = '';
+      empty.hidden = false;
+      return;
+    }
+    empty.hidden = true;
+    grid.innerHTML = entries.map((entry, idx) => renderLoneCardMarkup(entry, idx)).join('');
+    return;
+  }
+
   const cards = getFilteredCards();
 
   if (!cards.length) {
@@ -425,6 +706,11 @@ function updateSpeakingVisuals() {
   });
   document.querySelectorAll('[data-action="compare-audio"]').forEach((btn) => {
     const active = state.speakingCardId === btn.dataset.id;
+    btn.classList.toggle('is-playing', active);
+    btn.classList.toggle('is-loading', active && state.audioLoading);
+  });
+  document.querySelectorAll('.speak-btn[data-action="speak-single"]').forEach((btn) => {
+    const active = state.speakingCardId === btn.dataset.cardId && state.speakingSide === btn.dataset.side;
     btn.classList.toggle('is-playing', active);
     btn.classList.toggle('is-loading', active && state.audioLoading);
   });
@@ -540,6 +826,7 @@ function openDetailModal(cardId) {
   if (!card) return;
 
   state.activeDetailId = cardId;
+  state.activeDetailLoneId = null;
   const prog = getCardProgress(card.id);
   const cat = getCategoryMeta(card.category);
   const hasPair = Boolean(card.right?.word);
@@ -641,6 +928,108 @@ function openDetailModal(cardId) {
           ← Prev
         </button>
         <button type="button" class="btn btn-ghost btn-sm" data-action="detail-nav" data-id="${nextCard ? escapeHtml(nextCard.id) : ''}" ${nextCard ? '' : 'disabled'}>
+          Next →
+        </button>
+      </div>
+    </div>
+  `;
+
+  if (!detailDialog.open) {
+    detailDialog.showModal();
+  }
+}
+
+function openLoneDetailModal(loneId) {
+  const visible = getFilteredLoneEntries();
+  const all = getAllLoneEntries();
+  const entry = all.find((e) => e.loneId === loneId);
+  if (!entry) return;
+
+  const { card, sideKey, side, displayTitle } = entry;
+  state.activeDetailLoneId = loneId;
+  state.activeDetailId = null;
+
+  const prog = getCardProgress(loneId);
+  const cat = getCategoryMeta(card.category);
+  const hasPair = Boolean(card.right?.word);
+  const idx = visible.findIndex((e) => e.loneId === loneId);
+  const prevEntry = idx > 0 ? visible[idx - 1] : null;
+  const nextEntry = idx >= 0 && idx < visible.length - 1 ? visible[idx + 1] : null;
+  const showSecondaryTag = !card.isStarter && cat.id !== 'request';
+
+  const container = document.getElementById('detail-content');
+  container.innerHTML = `
+    <div class="modal-header">
+      <div>
+        <div class="card-top-meta" style="margin-bottom:0.35rem;">
+          <span class="cat-tag cat-${escapeHtml(cat.id)}">${escapeHtml(cat.label)}</span>
+          ${showSecondaryTag ? `<span class="custom-tag">${card.isRequest ? 'Request' : 'Custom Card'}</span>` : ''}
+        </div>
+        <h1 id="detail-title" class="modal-title">${escapeHtml(displayTitle)}</h1>
+        ${side.photoCaption ? `<p class="modal-subtitle">${escapeHtml(side.photoCaption)}</p>` : ''}
+      </div>
+      <button type="button" class="btn btn-ghost icon-only modal-close" data-close-dialog="detail-dialog" aria-label="Close word detail">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="detail-body">
+      <div class="lone-detail-grid">
+        <div class="lone-detail-photo-wrap">
+          ${renderLoneVisual(card, sideKey, { eager: true })}
+        </div>
+        <div class="lone-detail-side-panel">
+          ${renderDetailSide(card, sideKey, side)}
+          ${
+            card.comment
+              ? `
+            <div class="request-note-box">
+              <div class="request-note-label">Notes &amp; Comments</div>
+              <p>${escapeHtml(card.comment)}</p>
+            </div>
+          `
+              : ''
+          }
+        </div>
+      </div>
+
+      ${
+        card.frenchTrap
+          ? `
+        <div class="french-trap-box">
+          <div class="french-trap-label">Piège en français · French Watch-Out</div>
+          <p>${escapeHtml(card.frenchTrap)}</p>
+        </div>
+      `
+          : ''
+      }
+    </div>
+
+    <div class="detail-footer-nav">
+      <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+        <button type="button" class="btn ${prog.mastered ? 'btn-primary' : 'btn-secondary'} btn-sm" data-action="detail-toggle-mastered" data-id="${escapeHtml(loneId)}">
+          ${prog.mastered ? '✓ Mastered' : 'Mark Mastered'}
+        </button>
+        ${
+          hasPair
+            ? `
+          <button type="button" class="btn btn-secondary btn-sm" data-action="open-detail" data-id="${escapeHtml(card.id)}">
+            Compare Pair: ${escapeHtml(card.title)} →
+          </button>
+        `
+            : ''
+        }
+        <button type="button" class="btn btn-ghost btn-sm" data-action="share-single-card" data-id="${escapeHtml(card.id)}">
+          Share Link
+        </button>
+      </div>
+      <div style="display:flex; gap:0.35rem;">
+        <button type="button" class="btn btn-ghost btn-sm" data-action="lone-detail-nav" data-lone-id="${prevEntry ? escapeHtml(prevEntry.loneId) : ''}" ${prevEntry ? '' : 'disabled'}>
+          ← Prev
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="lone-detail-nav" data-lone-id="${nextEntry ? escapeHtml(nextEntry.loneId) : ''}" ${nextEntry ? '' : 'disabled'}>
           Next →
         </button>
       </div>
@@ -892,7 +1281,210 @@ function buildQuizQuestions() {
   });
 }
 
+function buildLoneQuizQuestions() {
+  const all = getAllLoneEntries().filter((entry) => {
+    if (entry.card.isRequest && !entry.side.hook && !entry.side.example) {
+      return state.loneQuiz.mode === 'audio';
+    }
+    return true;
+  });
+
+  let pool = all.filter((entry) => {
+    if (state.loneQuiz.poolFilter === 'unmastered') return !getCardProgress(entry.loneId).mastered;
+    if (state.loneQuiz.poolFilter === 'all') return true;
+    return entry.card.category === state.loneQuiz.poolFilter;
+  });
+  if (!pool.length) pool = all;
+
+  const shuffledIds = buildSeparatedShuffle(pool);
+  const byId = new Map(pool.map((e) => [e.loneId, e]));
+  return shuffledIds.slice(0, Math.min(10, shuffledIds.length)).map((id) => byId.get(id)).filter(Boolean);
+}
+
+function renderLoneQuizView() {
+  const container = document.getElementById('quiz-container');
+  const qState = state.loneQuiz;
+
+  if (qState.phase === 'setup') {
+    const eligible = getAllLoneEntries().filter((entry) => {
+      if (entry.card.isRequest && !entry.side.hook && !entry.side.example) {
+        return qState.mode === 'audio';
+      }
+      return true;
+    });
+    const allCount = eligible.length;
+    const practiceCount = eligible.filter((e) => !getCardProgress(e.loneId).mastered).length;
+    container.innerHTML = `
+      <div class="quiz-setup-card">
+        <h1 class="quiz-title">Solo Word Flashcard Practice</h1>
+        <p class="quiz-lead">Practice one tricky English word at a time — recall its spelling, meaning, or sound before revealing the answer (up to 10 words per round).</p>
+
+        <div class="quiz-mode-grid" role="group" aria-label="Solo practice style">
+          <button type="button" class="quiz-mode-card ${qState.mode === 'visual' ? 'is-selected' : ''}" data-lone-quiz-mode="visual">
+            <strong>Picture &amp; Clue Recall</strong>
+            <span>See the single cropped photo, sentence blank, and French clue — then reveal the word &amp; trick.</span>
+          </button>
+          <button type="button" class="quiz-mode-card ${qState.mode === 'audio' ? 'is-selected' : ''}" data-lone-quiz-mode="audio" ${isSpeechSupported(state.voiceSettings) ? '' : 'disabled'}>
+            <strong>Listen &amp; Recall</strong>
+            <span>Hear one spoken word first, recall its spelling and meaning, then reveal the visual cue.</span>
+          </button>
+        </div>
+
+        <div class="field" style="margin-bottom:1.25rem;">
+          <label for="lone-quiz-pool-select">Words to include</label>
+          <select id="lone-quiz-pool-select">
+            <option value="all" ${qState.poolFilter === 'all' ? 'selected' : ''}>All lone words (${allCount})</option>
+            <option value="unmastered" ${qState.poolFilter === 'unmastered' ? 'selected' : ''}>Needs practice (${practiceCount})</option>
+            <option value="spelling" ${qState.poolFilter === 'spelling' ? 'selected' : ''}>Spelling Traps only</option>
+            <option value="pronunciation" ${qState.poolFilter === 'pronunciation' ? 'selected' : ''}>Sound &amp; Stress only</option>
+            <option value="homophone" ${qState.poolFilter === 'homophone' ? 'selected' : ''}>Homophones only</option>
+            <option value="rule-breaker" ${qState.poolFilter === 'rule-breaker' ? 'selected' : ''}>Rule-Breakers only</option>
+            <option value="faux-ami" ${qState.poolFilter === 'faux-ami' ? 'selected' : ''}>Faux Amis only</option>
+          </select>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="btn-start-lone-quiz">Start Solo Session</button>
+      </div>
+    `;
+    return;
+  }
+
+  if (qState.phase === 'summary') {
+    const total = qState.questions.length;
+    const ratio = total ? Math.round((qState.score / total) * 100) : 100;
+    container.innerHTML = `
+      <div class="quiz-summary-card">
+        <h1 class="quiz-title">Solo Session Complete — ${qState.score} / ${total} (${ratio}%)</h1>
+        <p class="quiz-lead">
+          ${
+            ratio >= 85
+              ? 'Super sharp! Those individual word cues are sticking.'
+              : 'Great practice! Review any tricky words below and try another round.'
+          }
+        </p>
+        ${
+          qState.missed.length
+            ? `
+          <div style="display:flex; flex-direction:column; gap:0.6rem; margin-bottom:1.25rem;">
+            ${qState.missed
+              .map(
+                (entry) => `
+              <div class="share-import-item" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem;">
+                <div>
+                  <strong>${escapeHtml(entry.displayTitle)}</strong>
+                  <span>${escapeHtml(entry.side.hook || entry.card.visualRule || '')}</span>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" data-action="open-lone-detail" data-lone-id="${escapeHtml(entry.loneId)}">Review</button>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+        `
+            : ''
+        }
+        <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" id="btn-lone-quiz-again">Practice Again</button>
+          <button type="button" class="btn btn-secondary" id="btn-lone-quiz-setup">Change Settings</button>
+          <button type="button" class="btn btn-ghost" data-view="explore">Back to Lone Examples</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const entry = qState.questions[qState.index];
+  if (!entry) {
+    qState.phase = 'setup';
+    renderLoneQuizView();
+    return;
+  }
+  const { card, sideKey, side, loneId, maskedExample } = entry;
+  const cat = getCategoryMeta(card.category);
+  const isAudioMode = qState.mode === 'audio' && isSpeechSupported(state.voiceSettings);
+  const showMedia = !isAudioMode || qState.revealed;
+
+  container.innerHTML = `
+    <div class="quiz-active-card">
+      <div class="quiz-topbar">
+        <span>Word ${qState.index + 1} of ${qState.questions.length}</span>
+        <span>Got it: <strong>${qState.score}</strong></span>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-lone-quiz-exit">Exit</button>
+      </div>
+
+      <div class="solo-flashcard-stage ${showMedia ? 'has-media' : ''}">
+        ${
+          showMedia
+            ? `<div class="solo-flashcard-media">${renderLoneVisual(card, sideKey, { eager: true, showCaption: qState.revealed })}</div>`
+            : ''
+        }
+        <div class="solo-flashcard-prompt">
+          <span class="cat-tag cat-${escapeHtml(cat.id)}" style="align-self:flex-start;">${escapeHtml(cat.label)}</span>
+          ${
+            isAudioMode && !qState.revealed
+              ? `
+            <p class="quiz-sentence" style="text-align:left;">Listen closely — can you spell and define this word?</p>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" id="btn-lone-quiz-play" data-rate="0.92">▶ Play Word</button>
+              <button type="button" class="btn btn-secondary" id="btn-lone-quiz-play-slow" data-rate="0.62">Play Slowly</button>
+            </div>
+          `
+              : `
+            ${side.frenchEquiv ? `<span class="solo-clue-chip">FR: ${escapeHtml(side.frenchEquiv)}${side.partOfSpeech ? ` · ${escapeHtml(side.partOfSpeech)}` : ''}</span>` : ''}
+            <p class="quiz-sentence" style="text-align:left;">${escapeHtml(
+              maskedExample || `What tricky English word matches this picture?`
+            )}</p>
+          `
+          }
+          ${
+            !qState.revealed
+              ? `<button type="button" class="btn btn-primary" id="btn-lone-quiz-reveal" style="align-self:flex-start;">Reveal Answer</button>`
+              : ''
+          }
+        </div>
+      </div>
+
+      ${
+        qState.revealed
+          ? `
+        <div class="solo-reveal-box">
+          ${renderDetailSide(card, sideKey, side)}
+          <div class="solo-grade-row">
+            <button type="button" class="btn btn-grade-again" data-lone-grade="again">Keep Practicing</button>
+            <button type="button" class="btn btn-grade-got" data-lone-grade="got">✓ Got It</button>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+            <button type="button" class="btn btn-ghost btn-sm" data-action="detail-toggle-mastered" data-id="${escapeHtml(loneId)}">
+              ${getCardProgress(loneId).mastered ? '✓ Marked Mastered' : 'Mark Word Mastered'}
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="open-lone-detail" data-lone-id="${escapeHtml(loneId)}">
+              Full Trick →
+            </button>
+          </div>
+        </div>
+      `
+          : ''
+      }
+    </div>
+  `;
+
+  if (isAudioMode && !qState.revealed) {
+    setTimeout(() => {
+      speakWord(toSpeechItem(card, sideKey), {
+        rate: 0.92,
+        accent: state.accent,
+        voiceSettings: state.voiceSettings,
+        onError: (msg) => showToast(`Gemini voice fallback: ${msg}`),
+      });
+    }, 180);
+  }
+}
+
 function renderQuizView() {
+  if (state.appMode === 'lone') {
+    renderLoneQuizView();
+    return;
+  }
   const container = document.getElementById('quiz-container');
   const qState = state.quiz;
 
@@ -1401,8 +1993,84 @@ document.getElementById('btn-reset-progress').addEventListener('click', () => {
 });
 
 // ============================================================================
-// View Switching & Event Delegation
+// App Version Tabs (Pairs vs. Lone Examples) & View Switching
 // ============================================================================
+
+function syncLoneSortControls() {
+  document.querySelectorAll('[data-lone-sort]').forEach((btn) => {
+    const active = btn.dataset.loneSort === state.loneSort;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+}
+
+function syncAppModeUI({ focusTab = false } = {}) {
+  const isLone = state.appMode === 'lone';
+  const tabs = Array.from(document.querySelectorAll('#app-version-tablist [role="tab"]'));
+  let selectedTab = null;
+
+  for (const tab of tabs) {
+    const selected = tab.dataset.appMode === state.appMode;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    tab.toggleAttribute('focusgroupstart', selected);
+    if (selected) selectedTab = tab;
+  }
+
+  const panel = document.getElementById('app-tabpanel');
+  if (panel && selectedTab) {
+    panel.setAttribute('aria-labelledby', selectedTab.id);
+  }
+
+  const heroTitle = document.getElementById('hero-title');
+  const heroLead = document.getElementById('hero-lead');
+  const masteryLabel = document.getElementById('mastery-label');
+  const sortGroup = document.getElementById('lone-sort-group');
+  const grid = document.getElementById('cards-grid');
+
+  if (heroTitle) {
+    heroTitle.textContent = isLone
+      ? 'One word, one unforgettable picture.'
+      : 'See the trick, hear the difference.';
+  }
+  if (heroLead) {
+    heroLead.innerHTML = isLone
+      ? 'Study one tricky English word at a time — its own cropped visual cue, pronunciation, and French clue.'
+      : 'Hand-crafted visual cues and spoken contrasts for English spellings, pronunciations, and French <em>faux amis</em>.';
+  }
+  if (masteryLabel) {
+    masteryLabel.textContent = isLone ? 'Mastered words' : 'Mastered pairs';
+  }
+  if (sortGroup) {
+    sortGroup.hidden = !isLone;
+  }
+  if (grid) {
+    grid.classList.toggle('is-lone-grid', isLone);
+  }
+
+  syncLoneSortControls();
+  if (focusTab && selectedTab) {
+    selectedTab.focus();
+  }
+}
+
+function switchAppMode(mode, { focusTab = false } = {}) {
+  const next = mode === 'lone' ? 'lone' : 'pairs';
+  const changed = state.appMode !== next;
+  stopSpeaking();
+  state.appMode = next;
+  saveAppMode(next);
+  syncAppModeUI({ focusTab });
+
+  if (state.view === 'quiz') {
+    renderQuizView();
+  } else {
+    renderExploreGrid();
+  }
+  if (changed) {
+    updateCountsAndProgress();
+  }
+}
 
 function switchView(view) {
   stopSpeaking();
@@ -1421,11 +2089,51 @@ function switchView(view) {
   else renderExploreGrid();
 }
 
+// Accessible keyboard navigation for the Pairs / Lone Examples tablist (fallback for browsers without focusgroup)
+const versionTablist = document.getElementById('app-version-tablist');
+if (versionTablist) {
+  versionTablist.addEventListener('keydown', (e) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    const tabs = Array.from(versionTablist.querySelectorAll('[role="tab"]'));
+    const curIdx = tabs.findIndex((t) => t === document.activeElement);
+    if (curIdx === -1) return;
+    e.preventDefault();
+    let nextIdx = curIdx;
+    if (e.key === 'ArrowRight') nextIdx = (curIdx + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (curIdx - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = tabs.length - 1;
+    const nextTab = tabs[nextIdx];
+    if (nextTab) {
+      switchAppMode(nextTab.dataset.appMode, { focusTab: true });
+    }
+  });
+}
+
 document.addEventListener('click', (e) => {
   const closeTrigger = e.target.closest('[data-close-dialog]');
   if (closeTrigger) {
     const dlg = document.getElementById(closeTrigger.dataset.closeDialog);
     closeDialogSmoothly(dlg);
+    return;
+  }
+
+  const modeTab = e.target.closest('[data-app-mode]');
+  if (modeTab) {
+    switchAppMode(modeTab.dataset.appMode);
+    return;
+  }
+
+  const sortBtn = e.target.closest('[data-lone-sort]');
+  if (sortBtn) {
+    const sortVal = sortBtn.dataset.loneSort;
+    state.loneSort = sortVal;
+    saveLoneSort(sortVal);
+    if (sortVal === 'shuffle') {
+      state.loneShuffleIds = buildSeparatedShuffle(getAllLoneEntries());
+    }
+    syncLoneSortControls();
+    renderExploreGrid();
     return;
   }
 
@@ -1459,12 +2167,17 @@ document.addEventListener('click', (e) => {
 
   const actionEl = e.target.closest('[data-action]');
   if (actionEl) {
-    const { action, id } = actionEl.dataset;
+    const { action, id, loneId } = actionEl.dataset;
     const all = getAllCards();
     const card = all.find((c) => c.id === id);
 
     if (action === 'open-detail' && card) {
       openDetailModal(card.id);
+    } else if (action === 'open-lone-detail' && loneId) {
+      openLoneDetailModal(loneId);
+    } else if (action === 'lone-detail-nav' && loneId) {
+      stopSpeaking();
+      openLoneDetailModal(loneId);
     } else if (action === 'compare-audio' && card) {
       playCompareForCard(card);
     } else if (action === 'speak-single') {
@@ -1472,6 +2185,14 @@ document.addEventListener('click', (e) => {
       const rate = parseFloat(actionEl.dataset.rate || '0.94');
       const cid = actionEl.dataset.cardId;
       const sideKey = actionEl.dataset.side;
+      if (state.speakingCardId === cid && state.speakingSide === sideKey && actionEl.classList.contains('speak-btn')) {
+        stopSpeaking();
+        state.speakingCardId = null;
+        state.speakingSide = null;
+        state.audioLoading = false;
+        updateSpeakingVisuals();
+        return;
+      }
       const ownerCard = all.find((c) => c.id === cid);
       const speechItem = ownerCard && sideKey ? toSpeechItem(ownerCard, sideKey) : { word };
       state.speakingCardId = cid;
@@ -1482,13 +2203,16 @@ document.addEventListener('click', (e) => {
         accent: state.accent,
         voiceSettings: state.voiceSettings,
         onLoading: (loading) => {
+          state.audioLoading = loading;
           actionEl.classList.toggle('is-loading', loading);
+          updateSpeakingVisuals();
         },
         onError: (msg) => showToast(`Gemini voice fallback: ${msg}`),
         onEnd: () => {
           actionEl.classList.remove('is-loading');
           state.speakingCardId = null;
           state.speakingSide = null;
+          state.audioLoading = false;
           updateSpeakingVisuals();
           refreshAudioCacheLabel();
         },
@@ -1505,9 +2229,12 @@ document.addEventListener('click', (e) => {
       renderExploreGrid();
       if (detailDialog.open && state.activeDetailId === id) {
         openDetailModal(id);
+      } else if (detailDialog.open && state.activeDetailLoneId === id) {
+        openLoneDetailModal(id);
       }
-      if (state.view === 'quiz' && state.quiz.phase === 'active') {
-        renderQuizView();
+      if (state.view === 'quiz') {
+        if (state.appMode === 'pairs' && state.quiz.phase === 'active') renderQuizView();
+        else if (state.appMode === 'lone' && state.loneQuiz.phase === 'active') renderQuizView();
       }
     } else if (action === 'share-single-card' && card) {
       const url = buildShareUrl([card]);
@@ -1522,7 +2249,74 @@ document.addEventListener('click', (e) => {
     return;
   }
 
-  // Quiz interactions
+  // Solo Flashcard Practice interactions (Lone Examples tab)
+  const loneQuizModeBtn = e.target.closest('[data-lone-quiz-mode]');
+  if (loneQuizModeBtn) {
+    state.loneQuiz.mode = loneQuizModeBtn.dataset.loneQuizMode;
+    renderQuizView();
+    return;
+  }
+
+  if (e.target.id === 'btn-start-lone-quiz' || e.target.id === 'btn-lone-quiz-again') {
+    const poolSel = document.getElementById('lone-quiz-pool-select');
+    if (poolSel) state.loneQuiz.poolFilter = poolSel.value;
+    state.loneQuiz.questions = buildLoneQuizQuestions();
+    state.loneQuiz.index = 0;
+    state.loneQuiz.score = 0;
+    state.loneQuiz.revealed = false;
+    state.loneQuiz.missed = [];
+    state.loneQuiz.phase = 'active';
+    renderQuizView();
+    return;
+  }
+
+  if (e.target.id === 'btn-lone-quiz-setup' || e.target.id === 'btn-lone-quiz-exit') {
+    stopSpeaking();
+    state.loneQuiz.phase = 'setup';
+    renderQuizView();
+    return;
+  }
+
+  if (e.target.id === 'btn-lone-quiz-play' || e.target.id === 'btn-lone-quiz-play-slow') {
+    const entry = state.loneQuiz.questions[state.loneQuiz.index];
+    if (entry) {
+      speakWord(toSpeechItem(entry.card, entry.sideKey), {
+        rate: parseFloat(e.target.dataset.rate || '0.92'),
+        accent: state.accent,
+        voiceSettings: state.voiceSettings,
+        onError: (msg) => showToast(`Gemini voice fallback: ${msg}`),
+      });
+    }
+    return;
+  }
+
+  if (e.target.id === 'btn-lone-quiz-reveal') {
+    state.loneQuiz.revealed = true;
+    renderQuizView();
+    return;
+  }
+
+  const loneGradeBtn = e.target.closest('[data-lone-grade]');
+  if (loneGradeBtn && state.loneQuiz.revealed) {
+    stopSpeaking();
+    const grade = loneGradeBtn.dataset.loneGrade;
+    const entry = state.loneQuiz.questions[state.loneQuiz.index];
+    if (grade === 'got') {
+      state.loneQuiz.score += 1;
+    } else if (entry) {
+      state.loneQuiz.missed.push(entry);
+    }
+    if (state.loneQuiz.index + 1 < state.loneQuiz.questions.length) {
+      state.loneQuiz.index += 1;
+      state.loneQuiz.revealed = false;
+    } else {
+      state.loneQuiz.phase = 'summary';
+    }
+    renderQuizView();
+    return;
+  }
+
+  // Paired Quiz interactions
   const quizModeBtn = e.target.closest('[data-quiz-mode]');
   if (quizModeBtn) {
     state.quiz.mode = quizModeBtn.dataset.quizMode;
@@ -1650,13 +2444,24 @@ document.addEventListener('keydown', (e) => {
 
   if (detailDialog.open && !typing) {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-      const visible = getFilteredCards();
-      const idx = visible.findIndex((c) => c.id === state.activeDetailId);
-      const nextIdx = e.key === 'ArrowRight' ? idx + 1 : idx - 1;
-      if (nextIdx >= 0 && nextIdx < visible.length) {
-        e.preventDefault();
-        stopSpeaking();
-        openDetailModal(visible[nextIdx].id);
+      if (state.activeDetailLoneId) {
+        const visible = getFilteredLoneEntries();
+        const idx = visible.findIndex((entry) => entry.loneId === state.activeDetailLoneId);
+        const nextIdx = e.key === 'ArrowRight' ? idx + 1 : idx - 1;
+        if (nextIdx >= 0 && nextIdx < visible.length) {
+          e.preventDefault();
+          stopSpeaking();
+          openLoneDetailModal(visible[nextIdx].loneId);
+        }
+      } else if (state.activeDetailId) {
+        const visible = getFilteredCards();
+        const idx = visible.findIndex((c) => c.id === state.activeDetailId);
+        const nextIdx = e.key === 'ArrowRight' ? idx + 1 : idx - 1;
+        if (nextIdx >= 0 && nextIdx < visible.length) {
+          e.preventDefault();
+          stopSpeaking();
+          openDetailModal(visible[nextIdx].id);
+        }
       }
     }
     return;
@@ -1680,6 +2485,7 @@ document.addEventListener('keydown', (e) => {
 enhanceModalDialog(detailDialog, () => {
   stopSpeaking();
   state.activeDetailId = null;
+  state.activeDetailLoneId = null;
 });
 enhanceModalDialog(studioDialog, () => {
   state.editingCard = null;
@@ -1693,6 +2499,7 @@ populateVoiceSelectors();
 syncThemeControls();
 syncAccentControls();
 syncVoiceControls();
+syncAppModeUI();
 renderExploreGrid();
 checkIncomingSharedCards();
 
