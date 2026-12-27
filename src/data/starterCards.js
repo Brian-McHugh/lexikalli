@@ -1,5 +1,5 @@
 /**
- * Curated starter deck for LexiKalli — 34 visual spelling, pronunciation,
+ * Curated starter deck for LexiKalli — 35 visual spelling, pronunciation,
  * homophone, English rule-breaker, and faux-ami cards tailored for a French visual learner.
  *
  * Syntax inside `annotated`:
@@ -1122,6 +1122,58 @@ export const STARTER_CARDS = [
       sentence: 'Packing a spare charger before a long flight is really ___ ("raisonnable").',
       answer: 'left',
       hint: 'Practical common SENSE = raisonnable.',
+    },
+  },
+  {
+    id: 'personal-personable',
+    category: 'faux-ami',
+    illustration: 'heart-brain',
+    photo: './images/cards/personal-personable.webp',
+    isStarter: true,
+    title: 'personal vs. personable',
+    tagline: 'Private / individual ("personnel") vs. warm, friendly & ABLE to connect ("sympathique")',
+    visualRule: 'personAL = private, belonging to 1 person. personABLE = ABLE to charm & connect warmly!',
+    frenchTrap:
+      'Watch out! "Personal" matches French "personnel" (private, individual), so a French brain assumes "personable" means "personnalisable" or "personnel" too. Actually, "personable" describes a warm, likable, charming human ("sympathique / chaleureux") — spot ABLE at the end: ABLE to get along with people!',
+    left: {
+      word: 'personal',
+      annotated: 'person[al]',
+      phonetic: 'PUR-sə-nəl',
+      ipa: '/ˈpɜːr.sən.əl/',
+      photoCaption: 'personAL = private (3 beats)',
+      speechCue: 'adjective meaning private or belonging to one individual, 3 syllables PUR-sə-nəl (/ˈpɜːr.sən.əl/)',
+      syllables: [
+        { text: 'PUR', stress: true },
+        { text: 'sə', stress: false },
+        { text: 'nəl', stress: false },
+      ],
+      partOfSpeech: 'adjective',
+      frenchEquiv: 'personnel · privé',
+      hook: 'Private and just for you — picture a locked leather journal or a personal question (3 beats).',
+      example: 'She keeps a locked notebook for her [personal] thoughts.',
+    },
+    right: {
+      word: 'personable',
+      annotated: 'person[able]',
+      phonetic: 'PUR-sə-nə-bəl',
+      ipa: '/ˈpɜːr.sən.ə.bəl/',
+      photoCaption: 'personABLE = warm & friendly',
+      speechCue: 'adjective meaning warm, friendly, and charming, 4 syllables PUR-sə-nə-bəl (/ˈpɜːr.sən.ə.bəl/)',
+      syllables: [
+        { text: 'PUR', stress: true },
+        { text: 'sə', stress: false },
+        { text: 'nə', stress: false },
+        { text: 'bəl', stress: false },
+      ],
+      partOfSpeech: 'adjective',
+      frenchEquiv: 'sympathique · chaleureux',
+      hook: 'Spot ABLE at the end: someone ABLE to make everyone feel welcome — warm, easygoing, and likable (4 beats)!',
+      example: 'Our café host was so [personable] that everyone immediately felt at home.',
+    },
+    quiz: {
+      sentence: 'Everyone loves working with Marc — he is genuinely warm and ___.',
+      answer: 'right',
+      hint: 'Warm, friendly, and ABLE to connect with people → personABLE!',
     },
   },
   {
