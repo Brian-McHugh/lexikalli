@@ -569,8 +569,8 @@ export function renderLoneVisual(card, sideKey, { eager = false, showCaption = t
           class="mnemonic-photo-solo"
           src="${escapeXml(photoSrc)}"
           alt="Photorealistic visual cue for ${wordLabel}"
-          width="840"
-          height="472"
+          width="${panelCount === 1 ? 560 : 840}"
+          height="${panelCount === 1 ? 560 : 472}"
           loading="${loadingAttr}"
           decoding="async"${fetchPriorityAttr}
         />
