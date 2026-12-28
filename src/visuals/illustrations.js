@@ -436,11 +436,20 @@ function renderCustomTemplate(templateId, card) {
   }
 }
 
+const CARD_IMAGE_HASHES = typeof __CARD_IMAGE_HASHES__ !== 'undefined' ? __CARD_IMAGE_HASHES__ : {};
+
+function resolveCardPhotoUrl(url = '') {
+  const hash = CARD_IMAGE_HASHES[url];
+  if (!hash || url.includes('?')) return url;
+  return `${url}?v=${hash}`;
+}
+
 export function renderCardVisual(card, { eager = false } = {}) {
   if (card.customImage) {
     return renderCustomTemplate('image', card);
   }
   if (card.photo) {
+    const photoSrc = resolveCardPhotoUrl(card.photo);
     const leftCap = card.left?.photoCaption ? escapeXml(card.left.photoCaption) : '';
     const rightCap = card.right?.photoCaption ? escapeXml(card.right.photoCaption) : '';
     const thirdCap = card.third?.photoCaption ? escapeXml(card.third.photoCaption) : '';
@@ -451,7 +460,7 @@ export function renderCardVisual(card, { eager = false } = {}) {
       <figure class="photo-diptych">
         <img
           class="mnemonic-photo"
-          src="${escapeXml(card.photo)}"
+          src="${escapeXml(photoSrc)}"
           alt="Photorealistic visual comparison for ${escapeXml(card.title)}"
           width="840"
           height="472"
@@ -533,6 +542,7 @@ export function renderLoneVisual(card, sideKey, { eager = false, showCaption = t
   }
 
   if (card?.photo) {
+    const photoSrc = resolveCardPhotoUrl(card.photo);
     const panelCount = card.third?.word ? 3 : card.right?.word ? 2 : 1;
     let sliceClass = 'slice-1';
     if (panelCount === 2) {
@@ -546,7 +556,7 @@ export function renderLoneVisual(card, sideKey, { eager = false, showCaption = t
       <figure class="photo-solo ${sliceClass}">
         <img
           class="mnemonic-photo-solo"
-          src="${escapeXml(card.photo)}"
+          src="${escapeXml(photoSrc)}"
           alt="Photorealistic visual cue for ${wordLabel}"
           width="840"
           height="472"

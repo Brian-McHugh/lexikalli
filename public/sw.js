@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lexikalli-v23';
+const CACHE_NAME = 'lexikalli-v24';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -21,8 +21,13 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  const fetchPromise =
+    request.mode === 'navigate'
+      ? fetch(request, { cache: 'no-cache' })
+      : fetch(request);
+
   event.respondWith(
-    fetch(request)
+    fetchPromise
       .then((response) => {
         if (response.ok) {
           const clone = response.clone();
