@@ -1371,17 +1371,33 @@ const studioDialog = document.getElementById('studio-dialog');
 const studioForm = document.getElementById('studio-form');
 const studioValidation = enhanceFormValidation(studioForm);
 
+function parseMixupWords(raw = '') {
+  return String(raw)
+    .split(/[,;/]+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
 function readDraftCardFromForm() {
   const fd = new FormData(studioForm);
   const rawLeft = String(fd.get('leftWord') || '').trim();
-  const rawRight = String(fd.get('rightWord') || '').trim();
+  const mixupRawParts = parseMixupWords(fd.get('rightWord'));
+  const rawRight = mixupRawParts[0] || '';
+  const rawThird = mixupRawParts.length > 2 ? mixupRawParts.slice(1).join(', ') : mixupRawParts[1] || '';
   const leftWord = stripAnnotations(rawLeft);
   const rightWord = stripAnnotations(rawRight);
+  const thirdWord = stripAnnotations(rawThird);
   const category = String(fd.get('category') || '').trim();
   const comment = String(fd.get('comment') || '').trim();
   const existing = state.editingCard;
 
-  const title = rightWord ? `${leftWord || 'Word 1'} vs. ${rightWord}` : leftWord || 'New Card';
+  const title = thirdWord
+    ? [leftWord || 'Word', rightWord, ...mixupRawParts.slice(1).map((p) => stripAnnotations(p))]
+        .filter(Boolean)
+        .join(' · ')
+    : rightWord
+      ? `${leftWord || 'Word'} vs. ${rightWord}`
+      : leftWord || 'New Card';
   const keepRichMeta = Boolean(existing && !existing.isRequest);
 
   return {
@@ -1429,6 +1445,23 @@ function readDraftCardFromForm() {
           example: keepRichMeta ? existing.right?.example || '' : '',
         }
       : null,
+    third: thirdWord
+      ? {
+          ...(keepRichMeta && existing.third ? existing.third : {}),
+          word: thirdWord,
+          annotated:
+            keepRichMeta && existing.third?.word === thirdWord
+              ? existing.third.annotated || thirdWord
+              : rawThird || thirdWord,
+          phonetic: keepRichMeta ? existing.third?.phonetic || '' : '',
+          ipa: keepRichMeta ? existing.third?.ipa || '' : '',
+          syllables: keepRichMeta ? existing.third?.syllables || [] : [],
+          partOfSpeech: keepRichMeta ? existing.third?.partOfSpeech || '' : '',
+          frenchEquiv: keepRichMeta ? existing.third?.frenchEquiv || '' : '',
+          hook: keepRichMeta ? existing.third?.hook || '' : '',
+          example: keepRichMeta ? existing.third?.example || '' : '',
+        }
+      : null,
     quiz: keepRichMeta && rightWord ? existing.quiz || null : null,
   };
 }
@@ -1448,7 +1481,9 @@ function openStudioModal(cardToEdit = null, duplicateMode = false) {
     saveBtn.textContent = duplicateMode ? 'Save as New Card' : 'Save Changes';
     document.getElementById('field-id').value = duplicateMode ? '' : cardToEdit.id;
     document.getElementById('field-left-word').value = cardToEdit.left?.word || '';
-    document.getElementById('field-right-word').value = cardToEdit.right?.word || '';
+    document.getElementById('field-right-word').value = [cardToEdit.right?.word, cardToEdit.third?.word]
+      .filter(Boolean)
+      .join(', ');
     document.getElementById('field-category').value = CATEGORIES[cardToEdit.category] ? cardToEdit.category : '';
     document.getElementById('field-comment').value = stripInlineHighlights(cardToEdit.comment || cardToEdit.visualRule || '');
     delBtn.hidden = duplicateMode || cardToEdit.isStarter;

@@ -294,35 +294,41 @@
         </button>
       </div>
 
-      <form id="studio-form" class="studio-form" novalidate>
+      <form id="studio-form" class="studio-form" aria-labelledby="studio-title" novalidate>
         <input type="hidden" id="field-id" name="id" />
 
-        <div class="form-grid-2">
-          <div class="field">
-            <label for="field-left-word">Word 1 <span aria-hidden="true">*</span></label>
-            <input
-              type="text"
-              id="field-left-word"
-              name="leftWord"
-              required
-              placeholder="e.g. thorough"
-              data-error="left-word-error"
-              autofocus
-            />
-            <div id="left-word-error" class="error-msg">
-              <span role="img" aria-label="Error">!</span> Please enter the first word.
-            </div>
+        <div class="field">
+          <label for="field-left-word">Word <span aria-hidden="true">*</span></label>
+          <input
+            type="text"
+            id="field-left-word"
+            name="leftWord"
+            required
+            placeholder="e.g. thorough"
+            data-error="left-word-error"
+            enterkeyhint="next"
+            autofocus
+          />
+          <div id="left-word-error" class="error-msg">
+            <span role="img" aria-label="Error">!</span> Please enter a word.
           </div>
+        </div>
 
-          <div class="field">
-            <label for="field-right-word">Word 2</label>
-            <input
-              type="text"
-              id="field-right-word"
-              name="rightWord"
-              placeholder="e.g. through (optional)"
-            />
-          </div>
+        <div class="field">
+          <label for="field-right-word">
+            Is there a word (or words) you mix it up with? <span class="label-optional">(optional)</span>
+          </label>
+          <input
+            type="text"
+            id="field-right-word"
+            name="rightWord"
+            placeholder="e.g. through — or too, two"
+            aria-describedby="mixup-word-hint"
+            enterkeyhint="next"
+          />
+          <span id="mixup-word-hint" class="field-hint">
+            Leave blank for a single word, or separate multiple words with commas.
+          </span>
         </div>
 
         <div class="field">

@@ -482,20 +482,31 @@ export function renderCardVisual(card, { eager = false } = {}) {
     `;
   }
   if (card.illustration === 'request-draft' || card.isRequest) {
-    const leftW = escapeXml(card.left?.word || 'Word 1');
+    const leftW = escapeXml(card.left?.word || 'Word');
     const rightW = escapeXml(card.right?.word || '');
+    const thirdW = escapeXml(card.third?.word || '');
     const hasPair = Boolean(rightW);
+    const hasThird = Boolean(thirdW);
     return `
-      <div class="request-diptych ${hasPair ? 'has-pair' : ''}" role="img" aria-label="Word request card for ${escapeXml(card.title)}">
+      <div class="request-diptych ${hasPair ? 'has-pair' : ''} ${hasThird ? 'has-third' : ''}" role="img" aria-label="Word request card for ${escapeXml(card.title)}">
         <div class="request-pane pane-left">
           <span class="request-pane-word">${leftW}</span>
         </div>
         ${
           hasPair
             ? `
-          <span class="request-vs-badge" aria-hidden="true">vs</span>
+          ${hasThird ? '' : '<span class="request-vs-badge" aria-hidden="true">vs</span>'}
           <div class="request-pane pane-right">
             <span class="request-pane-word">${rightW}</span>
+          </div>
+        `
+            : ''
+        }
+        ${
+          hasThird
+            ? `
+          <div class="request-pane pane-third">
+            <span class="request-pane-word">${thirdW}</span>
           </div>
         `
             : ''
