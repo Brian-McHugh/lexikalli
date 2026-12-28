@@ -1198,10 +1198,10 @@ export const STARTER_CARDS = [
     tagline: 'Belongs to you (has "our") vs. "you are" (apostrophe hides the "a")',
     visualRule: 'yOUR → belongs to you (contains OUR)\nyou\'RE → you are (apostrophe replaces "a")',
     commonMistake: {
-      wrong: '"Your welcome!" or "Don\'t forget you\'re coat"',
-      right: '"You\'re welcome!" (you are) · "Don\'t forget your coat"',
+      wrong: '"Your welcome!" or "Don\'t forget you\'re keys"',
+      right: '"You\'re welcome!" (you are) · "Don\'t forget your keys"',
     },
-    comboExample: "[You're] about to leave [your] scarf on the café chair.",
+    comboExample: "[You're] about to leave [your] AirPods and keys on the café table.",
     frenchTrap:
       'In fast speech both sound identical (/jʊər/ or /jɔːr/). Quick test: try saying "you are" out loud in the sentence! If "you are" works, you NEED the apostrophe (you\'re). If it\'s an object someone owns, use yOUR (no apostrophe).',
     left: {
@@ -1214,8 +1214,8 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'YOR', stress: true }],
       partOfSpeech: 'possessive',
       frenchEquiv: 'ton · ta · votre',
-      hook: 'Your notebook, sunglasses, and scarf\nSpot ==our== right inside y==our==',
-      example: 'Don\'t leave [your] leather notebook on the café table.',
+      hook: 'Your sunglasses, iPhone, AirPods, and keys\nSpot ==our== right inside y==our==',
+      example: 'Don\'t leave [your] iPhone or sunglasses on the café table.',
     },
     right: {
       word: "you're",
@@ -1250,7 +1250,7 @@ export const STARTER_CARDS = [
       wrong: '"The dog wagged it\'s tail"',
       right: '"The dog wagged its tail — it\'s happy!"',
     },
-    comboExample: "[It's] raining, yet the puppy still guards [its] bone outside.",
+    comboExample: "[It's] raining, yet the puppy still guards [its] ball outside.",
     frenchTrap:
       'English normally uses \'s for possession ("Kalli\'s phone"), so almost everyone mistakenly puts an apostrophe in "its"! Remember the pronoun rule: his, hers, ours, yours, and ITS never take an apostrophe. Only use IT\'S when "it is" (or "it has") fits.',
     left: {
@@ -1263,8 +1263,8 @@ export const STARTER_CARDS = [
       syllables: [{ text: 'ITS', stress: true }],
       partOfSpeech: 'possessive',
       frenchEquiv: 'son · sa · ses',
-      hook: 'Puppy guarding its favorite bone\nNo apostrophe — just like his & hers',
-      example: 'The golden retriever wagged [its] tail and guarded [its] bone.',
+      hook: 'Puppy guarding its favorite ball\nNo apostrophe — just like his & hers',
+      example: 'The golden retriever wagged [its] tail and guarded [its] ball.',
     },
     right: {
       word: "it's",
@@ -1280,9 +1280,9 @@ export const STARTER_CARDS = [
       example: "[It's] starting to drizzle, so open the yellow umbrella.",
     },
     quiz: {
-      sentence: 'Look at that happy dog proudly guarding ___ favorite bone.',
+      sentence: 'Look at that happy dog proudly guarding ___ favorite ball.',
       answer: 'left',
-      hint: 'Does "it is favorite bone" make sense? No! Ownership = ITS (no apostrophe).',
+      hint: 'Does "it is favorite ball" make sense? No! Ownership = ITS (no apostrophe).',
     },
   },
   {
