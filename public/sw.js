@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lexikalli-v32';
+const CACHE_NAME = 'lexikalli-v33';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg'];
 
 self.addEventListener('install', (event) => {

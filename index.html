@@ -332,7 +332,7 @@
       <div class="modal-header">
         <div>
           <h1 id="studio-title" class="modal-title">Add a New Card</h1>
-          <p class="modal-subtitle">Jot down tricky words and a quick note — we'll build out full visuals and tricks later.</p>
+          <p class="modal-subtitle">Jot down a tricky word or phrase and a quick note — we'll build out full visuals and tricks later.</p>
         </div>
         <button type="button" class="btn btn-ghost icon-only modal-close" data-close-dialog="studio-dialog" aria-label="Close add card dialog">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
@@ -345,19 +345,19 @@
         <input type="hidden" id="field-id" name="id" />
 
         <div class="field">
-          <label for="field-left-word">Word <span aria-hidden="true">*</span></label>
+          <label for="field-left-word">Word or phrase <span aria-hidden="true">*</span></label>
           <input
             type="text"
             id="field-left-word"
             name="leftWord"
             required
-            placeholder="e.g. thorough"
+            placeholder="e.g. thorough — or break a leg"
             data-error="left-word-error"
             enterkeyhint="next"
             autofocus
           />
           <div id="left-word-error" class="error-msg">
-            <span role="img" aria-label="Error">!</span> Please enter a word.
+            <span role="img" aria-label="Error">!</span> Please enter a word or phrase.
           </div>
         </div>
 
@@ -374,7 +374,7 @@
             enterkeyhint="next"
           />
           <span id="mixup-word-hint" class="field-hint">
-            Leave blank for a single word, or separate multiple words with commas.
+            Leave blank for a single word or idiom, or separate multiple words with commas.
           </span>
         </div>
 
@@ -397,7 +397,7 @@
             id="field-comment"
             name="comment"
             rows="3"
-            placeholder="What's tricky about these words? Any pronunciation note, context, or tip idea…"
+            placeholder="What's tricky about it? Any pronunciation note, context, or tip idea…"
           ></textarea>
         </div>
 
