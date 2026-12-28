@@ -521,6 +521,7 @@ export function speakWord(
     try {
       const wantsGeminiOrBundle =
         (voiceSettings?.engine === 'gemini' && Boolean(voiceSettings?.apiKey)) ||
+        bundledManifest === null ||
         getBundledClipCount() > 0;
 
       let buffer = null;
@@ -607,6 +608,7 @@ export function compareWords(firstArg, secondArg, thirdArg) {
     try {
       const wantsGeminiOrBundle =
         (voiceSettings?.engine === 'gemini' && Boolean(voiceSettings?.apiKey)) ||
+        bundledManifest === null ||
         getBundledClipCount() > 0;
 
       const bufferPromises = items.map(() => Promise.resolve(null));

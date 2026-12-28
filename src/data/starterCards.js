@@ -100,7 +100,7 @@ export const STARTER_CARDS = [
       'In French, every "di-" sounds like "dee". In English, the usual way to pronounce most "di-" words is short "DIH-" — like district, did, and divorce. Remember divergence as the exception: use "DIVE" at the start, picturing two divers diving off a cliff and diverting away from each other!',
     left: {
       word: 'divergence',
-      annotated: '[div]ergence',
+      annotated: '[dive]rgence',
       phonetic: 'DIVE-ur-jəns',
       ipa: '/daɪˈvɜːr.dʒəns/',
       photoCaption: '"DIVE" + diverting apart',
@@ -1581,7 +1581,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'island & aisle — the fake S',
     tagline: 'Both start with an "EYE" sound and hide an S that nobody pronounces',
-    visualRule: 'i(s)land → EYE-lənd (silent S)\nai(s)le → EYEL, like "I\'ll" (silent S)',
+    visualRule: 'i(s)land → EYE-lənd (eye-shaped island, silent S)\nai(s)le → EYEL, like "I\'ll" (silent S)',
     frenchTrap:
       'Fun fact for a French brain: Old French wrote "isle" — your circumflex in "île" is the hat left behind when the S disappeared! English kept the S on paper but stopped saying it. Then scholars wrongly stuck an S into "island" (Old English "iland") and "aisle" (from French "ele"/"aile") to look more Latin. So: write the S, but say "EYE-land" and "EYEL" — exactly like "I\'ll".',
     left: {
@@ -1597,7 +1597,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'noun',
       frenchEquiv: 'une île',
-      hook: 'IS LAND in the sea — S asleep on the beach\nSay "EYE-land", like spotting it with your EYE',
+      hook: 'An island shaped like an EYE from above\nSay "EYE-land" with a silent S',
       example: 'Corsica is a beautiful [island] in the Mediterranean.',
     },
     right: {
