@@ -228,6 +228,7 @@ function maskExampleWord(example = '', fallbackWord = '') {
 function getAllLoneEntries() {
   const entries = [];
   for (const card of getAllCards()) {
+    if (card.combosOnly) continue;
     const sides = ['left', 'right', 'third'].filter((k) => card[k]?.word);
     const wordsLower = sides.map((k) => card[k].word.trim().toLowerCase());
     for (const sideKey of sides) {
@@ -574,7 +575,16 @@ function renderCardMarkup(card, idx = 0) {
   `;
 }
 
-function renderLoneCardMarkup(entry, idx = 0) {
+function getEntryInitialLetter(entry) {
+  const raw = (entry?.side?.word || '')
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  const ch = raw.charAt(0).toUpperCase();
+  return /[A-Z]/.test(ch) ? ch : '#';
+}
+
+function renderLoneCardMarkup(entry, idx = 0, anchorLetter = null) {
   const { loneId, card, sideKey, side, displayTitle } = entry;
   const prog = getCardProgress(loneId);
   const cat = getCategoryMeta(card.category);
@@ -582,9 +592,12 @@ function renderLoneCardMarkup(entry, idx = 0) {
   const hookCopy = side.hook || card.comment || card.visualRule || '';
   const hasSoundMeta = Boolean(side.phonetic || side.ipa || side.syllables?.length);
   const showSecondaryTag = !card.isStarter && cat.id !== 'request';
+  const anchorAttrs = anchorLetter
+    ? ` id="alpha-anchor-${anchorLetter}" tabindex="-1" data-alpha-anchor="${anchorLetter}"`
+    : '';
 
   return `
-    <div class="card-slot">
+    <div class="card-slot"${anchorAttrs}>
       <article class="lexi-card lexi-card-lone ${prog.mastered ? 'is-mastered' : ''}" data-lone-id="${escapeHtml(loneId)}">
         <div class="card-top-bar">
           <div class="card-top-meta">
@@ -692,6 +705,200 @@ function renderLoneCardMarkup(entry, idx = 0) {
   `;
 }
 
+// ============================================================================
+// Mobile Right-Side A–Z Quick-Jump Letter Menu (Examples View)
+// ============================================================================
+
+let alphaObserver = null;
+let alphaLoupeTimer = null;
+let alphaActiveLetter = null;
+const supportsNativeScrollTargetGroup =
+  typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('scroll-target-group: auto');
+
+function setAlphaActiveLetter(letter) {
+  if (!letter) return;
+  alphaActiveLetter = letter;
+  const nav = document.getElementById('alpha-index-nav');
+  if (!nav) return;
+  nav.querySelectorAll('.alpha-index-link').forEach((link) => {
+    const active = link.dataset.alphaLetter === letter;
+    if (!supportsNativeScrollTargetGroup) {
+      link.classList.toggle('is-current', active);
+    }
+    if (active) link.setAttribute('aria-current', 'true');
+    else link.removeAttribute('aria-current');
+  });
+}
+
+function showAlphaLoupe(letter, clientY) {
+  const loupe = document.getElementById('alpha-index-loupe');
+  if (!loupe) return;
+  loupe.textContent = letter;
+  if (typeof clientY === 'number' && Number.isFinite(clientY)) {
+    const clampedY = Math.max(96, Math.min(window.innerHeight - 104, clientY));
+    loupe.style.setProperty('--loupe-y', `${clampedY}px`);
+  }
+  loupe.hidden = false;
+  loupe.classList.add('is-visible');
+  if (alphaLoupeTimer) clearTimeout(alphaLoupeTimer);
+  alphaLoupeTimer = setTimeout(() => {
+    loupe.classList.remove('is-visible');
+    alphaLoupeTimer = setTimeout(() => {
+      loupe.hidden = true;
+    }, 160);
+  }, 550);
+}
+
+function jumpToAlphaLetter(letter, { instant = false, clientY = null, focusTarget = false } = {}) {
+  const target = document.getElementById(`alpha-anchor-${letter}`);
+  if (!target) return;
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  target.scrollIntoView({
+    behavior: instant || reducedMotion ? 'auto' : 'smooth',
+    block: 'start',
+  });
+  if (focusTarget) {
+    target.focus({ preventScroll: true });
+  }
+  setAlphaActiveLetter(letter);
+  showAlphaLoupe(letter, clientY);
+}
+
+function syncAlphaIndexNav(letters) {
+  const nav = document.getElementById('alpha-index-nav');
+  const viewExplore = document.getElementById('view-explore');
+  const loupe = document.getElementById('alpha-index-loupe');
+  if (alphaObserver) {
+    alphaObserver.disconnect();
+    alphaObserver = null;
+  }
+
+  const show = state.appMode === 'lone' && state.view === 'explore' && letters.length > 1;
+  if (viewExplore) viewExplore.classList.toggle('has-alpha-index', show);
+  if (!nav) return;
+
+  if (!show) {
+    nav.hidden = true;
+    nav.innerHTML = '';
+    if (loupe) {
+      loupe.classList.remove('is-visible');
+      loupe.hidden = true;
+    }
+    return;
+  }
+
+  const sortedLetters = [...letters].sort((a, b) => a.localeCompare(b, 'en'));
+  nav.innerHTML = sortedLetters
+    .map(
+      (letter) =>
+        `<a href="#alpha-anchor-${letter}" class="alpha-index-link" data-alpha-letter="${letter}" aria-label="${letter} — jump to words">${letter}</a>`
+    )
+    .join('');
+  nav.hidden = false;
+
+  const initialLetter = sortedLetters.includes(alphaActiveLetter) ? alphaActiveLetter : sortedLetters[0];
+  setAlphaActiveLetter(initialLetter);
+
+  if (!supportsNativeScrollTargetGroup && typeof IntersectionObserver !== 'undefined') {
+    const anchors = Array.from(document.querySelectorAll('#cards-grid [data-alpha-anchor]'));
+    if (anchors.length) {
+      alphaObserver = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((en) => en.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+          if (visible.length) {
+            const letter = visible[0].target.dataset.alphaAnchor;
+            if (letter) setAlphaActiveLetter(letter);
+          }
+        },
+        { rootMargin: '-14% 0px -68% 0px', threshold: 0 }
+      );
+      anchors.forEach((el) => alphaObserver.observe(el));
+    }
+  }
+}
+
+// Wire scrollend aria-current sync for native CSS scroll-target-group + mobile touch scrubbing
+(function initAlphaIndexInteractions() {
+  const nav = document.getElementById('alpha-index-nav');
+  if (!nav) return;
+
+  if (supportsNativeScrollTargetGroup) {
+    document.addEventListener('scrollend', () => {
+      if (nav.hidden) return;
+      const current = nav.querySelector('.alpha-index-link:target-current');
+      if (current?.dataset.alphaLetter) {
+        setAlphaActiveLetter(current.dataset.alphaLetter);
+      }
+    });
+  }
+
+  let scrubbing = false;
+  let lastScrubLetter = null;
+
+  const findLetterAtY = (clientY) => {
+    const links = Array.from(nav.querySelectorAll('.alpha-index-link'));
+    if (!links.length) return null;
+    const rect = nav.getBoundingClientRect();
+    const clampedY = Math.max(rect.top, Math.min(rect.bottom - 1, clientY));
+    const ratio = (clampedY - rect.top) / Math.max(1, rect.height);
+    const idx = Math.max(0, Math.min(links.length - 1, Math.floor(ratio * links.length)));
+    return links[idx]?.dataset.alphaLetter || null;
+  };
+
+  nav.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const link = e.target.closest('.alpha-index-link');
+    const letter = link?.dataset.alphaLetter || findLetterAtY(e.clientY);
+    if (!letter) return;
+    scrubbing = true;
+    lastScrubLetter = letter;
+    nav.setPointerCapture?.(e.pointerId);
+    e.preventDefault();
+    jumpToAlphaLetter(letter, { instant: false, clientY: e.clientY });
+  });
+
+  nav.addEventListener('pointermove', (e) => {
+    if (!scrubbing) return;
+    e.preventDefault();
+    const letter = findLetterAtY(e.clientY);
+    if (letter && letter !== lastScrubLetter) {
+      lastScrubLetter = letter;
+      jumpToAlphaLetter(letter, { instant: true, clientY: e.clientY });
+    } else if (letter) {
+      showAlphaLoupe(letter, e.clientY);
+    }
+  });
+
+  const endScrub = (e) => {
+    if (!scrubbing) return;
+    scrubbing = false;
+    lastScrubLetter = null;
+    if (e?.pointerId !== undefined) {
+      try {
+        nav.releasePointerCapture?.(e.pointerId);
+      } catch {}
+    }
+  };
+
+  nav.addEventListener('pointerup', endScrub);
+  nav.addEventListener('pointercancel', endScrub);
+
+  // Keyboard activation via native <a> click (Enter)
+  nav.addEventListener('click', (e) => {
+    const link = e.target.closest('.alpha-index-link');
+    if (!link) return;
+    e.preventDefault();
+    const rect = link.getBoundingClientRect();
+    jumpToAlphaLetter(link.dataset.alphaLetter, {
+      instant: false,
+      clientY: rect.top + rect.height / 2,
+      focusTarget: e.detail === 0, // keyboard activation moves focus to anchored card
+    });
+  });
+})();
+
 function renderExploreGrid() {
   updateCountsAndProgress();
   const grid = document.getElementById('cards-grid');
@@ -702,13 +909,29 @@ function renderExploreGrid() {
     if (!entries.length) {
       grid.innerHTML = '';
       empty.hidden = false;
+      syncAlphaIndexNav([]);
       return;
     }
     empty.hidden = true;
-    grid.innerHTML = entries.map((entry, idx) => renderLoneCardMarkup(entry, idx)).join('');
+    const seenLetters = new Set();
+    const letters = [];
+    grid.innerHTML = entries
+      .map((entry, idx) => {
+        const letter = getEntryInitialLetter(entry);
+        let anchorLetter = null;
+        if (!seenLetters.has(letter)) {
+          seenLetters.add(letter);
+          letters.push(letter);
+          anchorLetter = letter;
+        }
+        return renderLoneCardMarkup(entry, idx, anchorLetter);
+      })
+      .join('');
+    syncAlphaIndexNav(letters);
     return;
   }
 
+  syncAlphaIndexNav([]);
   const cards = getFilteredCards();
 
   if (!cards.length) {
@@ -1038,7 +1261,7 @@ function openLoneDetailModal(loneId) {
           hasPair
             ? `
           <button type="button" class="btn btn-secondary btn-sm" data-action="open-detail" data-id="${escapeHtml(card.id)}">
-            Compare Pair: ${escapeHtml(card.title)} →
+            Compare Combo: ${escapeHtml(card.title)} →
           </button>
         `
             : ''
@@ -1523,12 +1746,12 @@ function renderQuizView() {
     container.innerHTML = `
       <div class="quiz-setup-card">
         <h1 class="quiz-title">Quick Visual &amp; Ear Practice</h1>
-        <p class="quiz-lead">Train your eye on spelling traps and your ear on tricky pronunciation pairs — up to 8 cards per round.</p>
+        <p class="quiz-lead">Train your eye on spelling traps and your ear on tricky pronunciation combos — up to 8 cards per round.</p>
 
         <div class="quiz-mode-grid" role="group" aria-label="Practice style">
           <button type="button" class="quiz-mode-card ${qState.mode === 'mixed' ? 'is-selected' : ''}" data-quiz-mode="mixed">
             <strong>Visual + Ear Mix</strong>
-            <span>Sentences for spellings &amp; audio checks for pronunciation pairs.</span>
+            <span>Sentences for spellings &amp; audio checks for pronunciation combos.</span>
           </button>
           <button type="button" class="quiz-mode-card ${qState.mode === 'context' ? 'is-selected' : ''}" data-quiz-mode="context">
             <strong>Visual Context Only</strong>
@@ -1543,7 +1766,7 @@ function renderQuizView() {
         <div class="field" style="margin-bottom:1.25rem;">
           <label for="quiz-pool-select">Cards to include</label>
           <select id="quiz-pool-select">
-            <option value="all" ${qState.poolFilter === 'all' ? 'selected' : ''}>All paired cards (${allCount})</option>
+            <option value="all" ${qState.poolFilter === 'all' ? 'selected' : ''}>All combo cards (${allCount})</option>
             <option value="unmastered" ${qState.poolFilter === 'unmastered' ? 'selected' : ''}>Needs practice (${practiceCount})</option>
             <option value="spelling" ${qState.poolFilter === 'spelling' ? 'selected' : ''}>Spelling Traps only</option>
             <option value="pronunciation" ${qState.poolFilter === 'pronunciation' ? 'selected' : ''}>Sound &amp; Stress only</option>
@@ -2061,7 +2284,7 @@ function syncAppModeUI({ focusTab = false } = {}) {
       : 'Hand-crafted visual cues and spoken contrasts for English spellings, pronunciations, and French <em>faux amis</em>.';
   }
   if (masteryLabel) {
-    masteryLabel.textContent = isLone ? 'Mastered words' : 'Mastered pairs';
+    masteryLabel.textContent = isLone ? 'Mastered words' : 'Mastered combos';
   }
   if (sortGroup) {
     sortGroup.hidden = !isLone;
@@ -2107,8 +2330,12 @@ function switchView(view) {
     else btn.removeAttribute('aria-current');
   });
 
-  if (view === 'quiz') renderQuizView();
-  else renderExploreGrid();
+  if (view === 'quiz') {
+    syncAlphaIndexNav([]);
+    renderQuizView();
+  } else {
+    renderExploreGrid();
+  }
 }
 
 // Accessible keyboard navigation for the Pairs / Lone Examples tablist (fallback for browsers without focusgroup)

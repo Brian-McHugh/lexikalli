@@ -405,10 +405,9 @@ async function callGeminiInteractionsTts(modelId, text, style) {
   return ensureWavBuffer(Buffer.from(b64, 'base64'), 24000);
 }
 
-async function callGeminiGenerateContentTts(modelId, text, style, isBatch = false) {
-  const promptText = isBatch
-    ? `Say each English vocabulary word clearly in General American English with crisp diction and a long silent pause after each word: ${text.replace(/<long pause>/g, '[long pause]')}`
-    : `Say clearly (${style}): ${text}`;
+async function callGeminiGenerateContentTts(modelId, text, style) {
+  const accentLabel = accent === 'en-GB' ? 'British English' : 'General American English';
+  const promptText = `Say in a clear ${accentLabel} voice: ${text}`;
 
   const res = await fetch(`${GENERATE_CONTENT_BASE}/${encodeURIComponent(modelId)}:generateContent`, {
     method: 'POST',
@@ -445,11 +444,26 @@ async function callGeminiGenerateContentTts(modelId, text, style, isBatch = fals
 
   const json = await res.json();
   const b64 = extractGenerateContentAudioBase64(json);
-  if (!b64) throw new Error('No inline audio returned by Gemini generateContent TTS');
-  return ensureWavBuffer(Buffer.from(b64, 'base64'), 24000);
+  if (!b64) {
+    const finish = json?.candidates?.[0]?.finishReason || 'unknown';
+    const err = new Error(`No inline audio returned (finishReason=${finish})`);
+    err.transientEmptyAudio = true;
+    throw err;
+  }
+  const wav = ensureWavBuffer(Buffer.from(b64, 'base64'), 24000);
+  const parsed = parsePcmWav(wav);
+  if (parsed) {
+    const durSec = parsed.samples.length / parsed.sampleRate;
+    if (durSec < 0.14 || durSec > 3.6) {
+      const err = new Error(`Unexpected clip duration ${durSec.toFixed(2)}s for "${text}"`);
+      err.transientEmptyAudio = true;
+      throw err;
+    }
+  }
+  return wav;
 }
 
-async function generateWithResilience(activeModels, text, style, { isBatch = false } = {}) {
+async function generateWithResilience(activeModels, text, style) {
   while (activeModels.length > 0) {
     const modelCfg = activeModels[0];
     let moveToNextModel = false;
@@ -458,9 +472,9 @@ async function generateWithResilience(activeModels, text, style, { isBatch = fal
       try {
         const wav =
           modelCfg.api === 'generateContent'
-            ? await callGeminiGenerateContentTts(modelCfg.id, text, style, isBatch)
+            ? await callGeminiGenerateContentTts(modelCfg.id, text, style)
             : await callGeminiInteractionsTts(modelCfg.id, text, style);
-        return { wav, model: modelCfg.id };
+        return { wav, model: modelCfg.id, api: modelCfg.api };
       } catch (err) {
         if (err.status === 401 || err.status === 403) {
           throw err; // Auth error — stop immediately
@@ -481,9 +495,17 @@ async function generateWithResilience(activeModels, text, style, { isBatch = fal
             moveToNextModel = true;
             break;
           }
-          const waitSec = Math.min(65, Math.max(8, err.retrySeconds || attempt * 15));
+          const waitSec = Math.min(65, Math.max(12, err.retrySeconds || attempt * 18));
           console.log(
             `\n  ↳ Rate limited (429) on ${modelCfg.id}; waiting ${waitSec}s (attempt ${attempt}/4)… [${compactErrorSnippet(err.body)}]`
+          );
+          await sleep(waitSec * 1000);
+          continue;
+        }
+        if (err.transientEmptyAudio && attempt < 3) {
+          const waitSec = attempt * 16;
+          console.log(
+            `\n  ↳ Transient empty/bad audio on ${modelCfg.id} (${err.message}); waiting ${waitSec}s (attempt ${attempt}/3)…`
           );
           await sleep(waitSec * 1000);
           continue;
@@ -504,7 +526,6 @@ async function generateWithResilience(activeModels, text, style, { isBatch = fal
     if (moveToNextModel) {
       activeModels.shift();
     } else {
-      // Exhausted retries on current model (e.g. persistent per-minute 429)
       console.log(`\n  ↳ Exhausted retries on ${modelCfg.id}; trying next model if available.`);
       activeModels.shift();
     }
@@ -698,7 +719,7 @@ async function main() {
     await fs.writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
   }
 
-  // 5. Build list of unique missing canonical jobs (one per homophone group!)
+  // 5. Build list of unique missing canonical jobs (prioritize non-combosOnly & complement first!)
   const missingCanonical = [];
   const seenGroups = new Set();
   for (const job of jobs) {
@@ -707,6 +728,11 @@ async function main() {
     seenGroups.add(job.groupKey);
     missingCanonical.push(job);
   }
+  missingCanonical.sort((a, b) => {
+    const aPri = a.card.id === 'complement-compliment' ? 0 : a.card.combosOnly ? 2 : 1;
+    const bPri = b.card.id === 'complement-compliment' ? 0 : b.card.combosOnly ? 2 : 1;
+    return aPri - bPri;
+  });
 
   const cachedCount = Object.keys(manifest.clips).length;
   if (missingCanonical.length === 0) {
@@ -717,7 +743,9 @@ async function main() {
   const activeModels = [
     { id: primaryModel, api: 'interactions', isFallback: false },
     { id: fallbackModel, api: 'interactions', isFallback: false },
+    { id: 'gemini-3.1-flash-tts-preview', api: 'generateContent', isFallback: true },
     { id: 'gemini-2.5-flash-preview-tts', api: 'generateContent', isFallback: true },
+    { id: 'gemini-2.5-pro-preview-tts', api: 'generateContent', isFallback: true },
   ];
 
   console.log(
@@ -753,15 +781,28 @@ async function main() {
     process.stdout.write(
       `Generating "${job.side.word}"${aliasNote}${job.spokenText !== job.side.word ? ` (${job.spokenText})` : ''} (${job.speedKey})… `
     );
-    const { wav, model } = await generateWithResilience(activeModels, job.spokenText, style, { isBatch: false });
+    const { wav, model, api } = await generateWithResilience(activeModels, job.spokenText, style);
     await saveJobAudio(job, wav);
-    console.log(`ok via ${model} (${(wav.length / 1024).toFixed(1)} KB)`);
-    if (pacingMs > 0) await sleep(pacingMs);
+    const parsed = parsePcmWav(wav);
+    const durNote = parsed ? `, ${(parsed.samples.length / parsed.sampleRate).toFixed(2)}s` : '';
+    console.log(`ok via ${model} (${(wav.length / 1024).toFixed(1)} KB${durNote})`);
+    const delay = api === 'generateContent' ? Math.max(pacingMs, 6500) : pacingMs;
+    if (delay > 0) await sleep(delay);
   }
 
   async function generateBatch(batchJobs) {
     if (batchJobs.length <= 1) {
       if (batchJobs.length === 1) await generateSingleJob(batchJobs[0]);
+      return;
+    }
+
+    // Only attempt multi-word <long pause> batching while a Gemini 3.8 Interactions model is active!
+    // Older generateContent preview TTS models (2.5/3.1) work much more reliably one word at a time.
+    const interactionsModels = activeModels.filter((m) => m.api === 'interactions');
+    if (interactionsModels.length === 0) {
+      for (const job of batchJobs) {
+        await generateSingleJob(job);
+      }
       return;
     }
 
@@ -777,7 +818,29 @@ async function main() {
     const wordList = batchJobs.map((j) => j.side.word).join(', ');
     process.stdout.write(`Batch-generating ${batchJobs.length} words [${wordList}]… `);
 
-    const { wav, model } = await generateWithResilience(activeModels, batchText, batchStyle, { isBatch: true });
+    let wav;
+    let model;
+    try {
+      const res = await generateWithResilience(interactionsModels, batchText, batchStyle);
+      wav = res.wav;
+      model = res.model;
+    } catch (err) {
+      if (err.quotaExhausted) {
+        // Remove exhausted interactions models from activeModels and run single-word on generateContent fallbacks!
+        for (let idx = activeModels.length - 1; idx >= 0; idx--) {
+          if (activeModels[idx].api === 'interactions') activeModels.splice(idx, 1);
+        }
+        if (activeModels.length > 0) {
+          console.log(`Switching to single-word fallback via ${activeModels[0].id}…`);
+          for (const job of batchJobs) {
+            await generateSingleJob(job);
+          }
+          return;
+        }
+      }
+      throw err;
+    }
+
     const split = splitBatchWav(wav, batchJobs.length);
 
     if (split.clips) {

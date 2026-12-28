@@ -911,7 +911,7 @@ export const STARTER_CARDS = [
     isStarter: true,
     title: 'personal vs. personable',
     tagline: 'Private / individual ("personnel") vs. warm, friendly & ABLE to connect ("sympathique")',
-    visualRule: 'personAL → private, belonging to 1 person\npersonABLE → ABLE to charm & connect warmly',
+    visualRule: 'personAL → a personal diary is private and only for you\npersonABLE → ABLE to charm & connect warmly',
     frenchTrap:
       'Watch out! "Personal" matches French "personnel" (private, individual), so a French brain assumes "personable" means "personnalisable" or "personnel" too. Actually, "personable" describes a warm, likable, charming human ("sympathique / chaleureux") — spot ABLE at the end: ABLE to get along with people!',
     left: {
@@ -928,7 +928,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'adjective',
       frenchEquiv: 'personnel · privé',
-      hook: 'Private and just for you — locked leather journal\n3 beats: PUR-sə-nəl',
+      hook: 'A personal diary is private and only for you\n3 beats: PUR-sə-nəl',
       example: 'She keeps a locked notebook for her [personal] thoughts.',
     },
     right: {
@@ -1010,6 +1010,7 @@ export const STARTER_CARDS = [
     illustration: 'twin-letters',
     photo: './images/cards/to-too-two.webp',
     isStarter: true,
+    combosOnly: true,
     title: 'to · too · two',
     tagline: 'One arrow ("to"), an extra "o" for extra/excess ("too"), and twin "w" for 2 ("two")',
     visualRule: 'tO → direction\ntOO → extra "o" for TOO much / also\ntWo → silent W for the number 2',
@@ -1109,6 +1110,7 @@ export const STARTER_CARDS = [
     illustration: 'twin-letters',
     photo: './images/cards/its-its-contraction.webp',
     isStarter: true,
+    combosOnly: true,
     title: "its vs. it's",
     tagline: 'The backwards apostrophe trap: NO apostrophe for ownership, apostrophe ONLY for "it is"',
     visualRule: 'ITS (no apostrophe) → belonging, like HIS & HERS\nIT\'S (with apostrophe) → IT IS / IT HAS',
