@@ -81,12 +81,14 @@ const state = {
   },
   loneQuiz: {
     phase: 'setup', // 'setup' | 'active' | 'summary'
-    mode: 'visual', // 'visual' | 'audio'
+    mode: 'visual', // 'visual' | 'audio' | 'ear-check'
     poolFilter: 'all',
     questions: [],
     index: 0,
     score: 0,
     revealed: false,
+    answered: null, // 'left' | 'right' | 'third' | null (for ear-check mode)
+    showHint: false,
     missed: [],
   },
 };
@@ -185,6 +187,9 @@ function getFilteredCards() {
       card.comment,
       card.tagline,
       card.visualRule,
+      card.comboExample,
+      card.commonMistake?.wrong,
+      card.commonMistake?.right,
       card.frenchTrap,
       card.left?.word,
       card.left?.phonetic,
@@ -320,6 +325,8 @@ function getFilteredLoneEntries() {
       side.photoCaption,
       side.partOfSpeech,
       card.comment,
+      card.commonMistake?.wrong,
+      card.commonMistake?.right,
       getCategoryMeta(card.category).label,
     ]
       .filter(Boolean)
@@ -1175,6 +1182,9 @@ function openDetailModal(cardId) {
         ${hasThird ? renderDetailSide(card, 'third', card.third) : ''}
       </div>
 
+      ${renderComboExampleBox(card, hasThird)}
+      ${renderCommonMistakeBox(card)}
+
       ${
         card.frenchTrap
           ? `
@@ -1223,6 +1233,30 @@ function openDetailModal(cardId) {
   if (!detailDialog.open) {
     detailDialog.showModal();
   }
+}
+
+function renderComboExampleBox(card, hasThird = Boolean(card?.third?.word)) {
+  if (!card?.comboExample) return '';
+  return `
+    <div class="combo-example-box">
+      <div class="combo-example-label">${hasThird ? 'All 3 Together · One Sentence' : 'Both Together · One Sentence'}</div>
+      <p>“${renderExampleSentence(card.comboExample)}”</p>
+    </div>
+  `;
+}
+
+function renderCommonMistakeBox(card) {
+  const m = card?.commonMistake;
+  if (!m?.wrong && !m?.right) return '';
+  return `
+    <div class="mistake-callout-box">
+      <div class="mistake-callout-label">Kalli might say… · Easy Slip</div>
+      <div class="mistake-callout-rows">
+        ${m.wrong ? `<div class="mistake-row is-wrong"><span class="mistake-badge" aria-hidden="true">✗</span><span>${renderInlineHighlights(m.wrong)}</span></div>` : ''}
+        ${m.right ? `<div class="mistake-row is-right"><span class="mistake-badge" aria-hidden="true">✓</span><span>${renderInlineHighlights(m.right)}</span></div>` : ''}
+      </div>
+    </div>
+  `;
 }
 
 function openLoneDetailModal(loneId) {
@@ -1280,6 +1314,8 @@ function openLoneDetailModal(loneId) {
           }
         </div>
       </div>
+
+      ${renderCommonMistakeBox(card)}
 
       ${
         card.frenchTrap
@@ -1494,13 +1530,19 @@ function renderQuizChoiceContent(card, sideKey, qType, isAnswered) {
     ? renderAnnotatedWord(side.annotated, side.word)
     : escapeHtml(side.word);
 
-  if (!isHeteronymCard(card)) return mainLabel;
+  if (!isHeteronymCard(card)) return `<span class="quiz-choice-word">${mainLabel}</span>`;
 
   const subText =
     qType === 'audio'
       ? [side.partOfSpeech, side.frenchEquiv].filter(Boolean).join(' · ')
       : side.phonetic || side.partOfSpeech || '';
-  return `<span>${mainLabel}</span>${subText ? `<span class="quiz-choice-sub">${escapeHtml(subText)}</span>` : ''}`;
+  return `<span class="quiz-choice-word">${mainLabel}</span>${subText ? `<span class="quiz-choice-sub">${escapeHtml(subText)}</span>` : ''}`;
+}
+
+function isEarCheckCard(card) {
+  if (!card?.right?.word || isHomophoneCard(card)) return false;
+  if (card.earCheck) return true;
+  return !card.isStarter;
 }
 
 function buildQuizQuestions() {
@@ -1518,8 +1560,12 @@ function buildQuizQuestions() {
   });
   if (!pool.length) pool = all;
   if (state.quiz.mode === 'audio') {
-    const audioEligible = pool.filter((c) => !isHomophoneCard(c));
-    if (audioEligible.length) pool = audioEligible;
+    const earOnly = pool.filter((c) => isEarCheckCard(c));
+    const nonHomophones = pool.filter((c) => !isHomophoneCard(c));
+    const fallbackEar = all.filter((c) => isEarCheckCard(c));
+    if (earOnly.length) pool = earOnly;
+    else if (nonHomophones.length) pool = nonHomophones;
+    else if (fallbackEar.length) pool = fallbackEar;
   }
 
   // Shuffle deterministically-free Fisher-Yates
@@ -1533,7 +1579,7 @@ function buildQuizQuestions() {
   return batch.map((card, i) => {
     let type = state.quiz.mode;
     if (type === 'mixed') {
-      type = isSpeechSupported(state.voiceSettings) && (card.category === 'pronunciation' || i % 2 === 1) ? 'audio' : 'context';
+      type = isSpeechSupported(state.voiceSettings) && isEarCheckCard(card) && (card.category === 'pronunciation' || i % 2 === 1) ? 'audio' : 'context';
     }
     if (type === 'audio' && (!isSpeechSupported(state.voiceSettings) || isHomophoneCard(card))) {
       type = 'context';
@@ -1568,6 +1614,42 @@ function buildQuizQuestions() {
 }
 
 function buildLoneQuizQuestions() {
+  if (state.loneQuiz.mode === 'ear-check') {
+    const allEar = getAllCards().filter((c) => isEarCheckCard(c));
+    let pool = allEar.filter((c) => {
+      if (state.loneQuiz.poolFilter === 'unmastered') {
+        const sides = ['left', 'right', 'third'].filter((k) => c[k]?.word);
+        return sides.some((k) => !getCardProgress(getLoneId(c.id, k)).mastered);
+      }
+      if (state.loneQuiz.poolFilter === 'all') return true;
+      return c.category === state.loneQuiz.poolFilter;
+    });
+    if (!pool.length) pool = allEar;
+
+    const shuffled = [...pool];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+
+    return shuffled.slice(0, Math.min(10, shuffled.length)).map((card) => {
+      const sides = card.third?.word ? ['left', 'right', 'third'] : ['left', 'right'];
+      const targetSide = sides[Math.floor(Math.random() * sides.length)];
+      const side = card[targetSide];
+      const displayTitle = isHeteronymCard(card) && side.partOfSpeech ? `${side.word} · ${side.partOfSpeech}` : side.word;
+      return {
+        type: 'ear-check',
+        card,
+        sideKey: targetSide,
+        side,
+        loneId: getLoneId(card.id, targetSide),
+        displayTitle,
+        answer: targetSide,
+        hint: side.hook || card.visualRule,
+      };
+    });
+  }
+
   const all = getAllLoneEntries().filter((entry) => {
     if (entry.card.isRequest && !entry.side.hook && !entry.side.example) {
       return state.loneQuiz.mode === 'audio';
@@ -1592,23 +1674,37 @@ function renderLoneQuizView() {
   const qState = state.loneQuiz;
 
   if (qState.phase === 'setup') {
+    const isEar = qState.mode === 'ear-check';
+    if (isEar && qState.poolFilter === 'homophone') {
+      qState.poolFilter = 'all';
+    }
+    const earCards = getAllCards().filter((c) => isEarCheckCard(c));
     const eligible = getAllLoneEntries().filter((entry) => {
       if (entry.card.isRequest && !entry.side.hook && !entry.side.example) {
         return qState.mode === 'audio';
       }
       return true;
     });
-    const allCount = eligible.length;
-    const practiceCount = eligible.filter((e) => !getCardProgress(e.loneId).mastered).length;
+    const allCount = isEar ? earCards.length : eligible.length;
+    const practiceCount = isEar
+      ? earCards.filter((c) => {
+          const sides = ['left', 'right', 'third'].filter((k) => c[k]?.word);
+          return sides.some((k) => !getCardProgress(getLoneId(c.id, k)).mastered);
+        }).length
+      : eligible.filter((e) => !getCardProgress(e.loneId).mastered).length;
     container.innerHTML = `
       <div class="quiz-setup-card">
-        <h1 class="quiz-title">Solo Word Flashcard Practice</h1>
-        <p class="quiz-lead">Practice one tricky English word at a time — recall its spelling, meaning, or sound before revealing the answer (up to 10 words per round).</p>
+        <h1 class="quiz-title">Solo Word &amp; Listening Practice</h1>
+        <p class="quiz-lead">Practice one tricky English word at a time — or test your ear on sound-alike pairs like live/leave, quiet/quite, and hair/air (up to 10 rounds).</p>
 
         <div class="quiz-mode-grid" role="group" aria-label="Solo practice style">
           <button type="button" class="quiz-mode-card ${qState.mode === 'visual' ? 'is-selected' : ''}" data-lone-quiz-mode="visual">
             <strong>Picture &amp; Clue Recall</strong>
             <span>See the single cropped photo, sentence blank, and French clue — then reveal the word &amp; trick.</span>
+          </button>
+          <button type="button" class="quiz-mode-card ${qState.mode === 'ear-check' ? 'is-selected' : ''}" data-lone-quiz-mode="ear-check" ${isSpeechSupported(state.voiceSettings) ? '' : 'disabled'}>
+            <strong>Which Did You Hear?</strong>
+            <span>Hear one word from a sound-alike pair (live/leave, quiet/quite, hair/air…) and pick which one was spoken.</span>
           </button>
           <button type="button" class="quiz-mode-card ${qState.mode === 'audio' ? 'is-selected' : ''}" data-lone-quiz-mode="audio" ${isSpeechSupported(state.voiceSettings) ? '' : 'disabled'}>
             <strong>Listen &amp; Recall</strong>
@@ -1617,19 +1713,19 @@ function renderLoneQuizView() {
         </div>
 
         <div class="field" style="margin-bottom:1.25rem;">
-          <label for="lone-quiz-pool-select">Words to include</label>
+          <label for="lone-quiz-pool-select">${isEar ? 'Sound-contrast pairs to include' : 'Words to include'}</label>
           <select id="lone-quiz-pool-select">
-            <option value="all" ${qState.poolFilter === 'all' ? 'selected' : ''}>All examples (${allCount})</option>
+            <option value="all" ${qState.poolFilter === 'all' ? 'selected' : ''}>${isEar ? `All sound-contrast pairs (${allCount})` : `All examples (${allCount})`}</option>
             <option value="unmastered" ${qState.poolFilter === 'unmastered' ? 'selected' : ''}>Needs practice (${practiceCount})</option>
             <option value="spelling" ${qState.poolFilter === 'spelling' ? 'selected' : ''}>Spelling Traps only</option>
             <option value="pronunciation" ${qState.poolFilter === 'pronunciation' ? 'selected' : ''}>Sound &amp; Stress only</option>
-            <option value="homophone" ${qState.poolFilter === 'homophone' ? 'selected' : ''}>Homophones only</option>
+            ${isEar ? '' : `<option value="homophone" ${qState.poolFilter === 'homophone' ? 'selected' : ''}>Homophones only</option>`}
             <option value="rule-breaker" ${qState.poolFilter === 'rule-breaker' ? 'selected' : ''}>Rule-Breakers only</option>
             <option value="faux-ami" ${qState.poolFilter === 'faux-ami' ? 'selected' : ''}>Faux Amis only</option>
           </select>
         </div>
 
-        <button type="button" class="btn btn-primary" id="btn-start-lone-quiz">Start Solo Session</button>
+        <button type="button" class="btn btn-primary" id="btn-start-lone-quiz">${isEar ? 'Start Listening Quiz' : 'Start Solo Session'}</button>
       </div>
     `;
     return;
@@ -1638,13 +1734,16 @@ function renderLoneQuizView() {
   if (qState.phase === 'summary') {
     const total = qState.questions.length;
     const ratio = total ? Math.round((qState.score / total) * 100) : 100;
+    const isEar = qState.mode === 'ear-check';
     container.innerHTML = `
       <div class="quiz-summary-card">
-        <h1 class="quiz-title">Solo Session Complete — ${qState.score} / ${total} (${ratio}%)</h1>
+        <h1 class="quiz-title">${isEar ? 'Listening Quiz Complete' : 'Solo Session Complete'} — ${qState.score} / ${total} (${ratio}%)</h1>
         <p class="quiz-lead">
           ${
             ratio >= 85
-              ? 'Super sharp! Those individual word cues are sticking.'
+              ? isEar
+                ? 'Sharp ears! Those tricky English sound contrasts are locking in.'
+                : 'Super sharp! Those individual word cues are sticking.'
               : 'Great practice! Review any tricky words below and try another round.'
           }
         </p>
@@ -1657,10 +1756,14 @@ function renderLoneQuizView() {
                 (entry) => `
               <div class="share-import-item" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem;">
                 <div>
-                  <strong>${escapeHtml(entry.displayTitle)}</strong>
-                  <span>${renderInlineHighlights((entry.side.hook || entry.card.visualRule || '').replace(/\n+/g, ' · '))}</span>
+                  <strong>${escapeHtml(entry.type === 'ear-check' ? entry.card.title : entry.displayTitle)}</strong>
+                  <span>${renderInlineHighlights((entry.type === 'ear-check' ? entry.card.visualRule : entry.side.hook || entry.card.visualRule || '').replace(/\n+/g, ' · '))}</span>
                 </div>
-                <button type="button" class="btn btn-secondary btn-sm" data-action="open-lone-detail" data-lone-id="${escapeHtml(entry.loneId)}">Review</button>
+                ${
+                  entry.type === 'ear-check'
+                    ? `<button type="button" class="btn btn-secondary btn-sm" data-action="open-detail" data-id="${escapeHtml(entry.card.id)}">Review</button>`
+                    : `<button type="button" class="btn btn-secondary btn-sm" data-action="open-lone-detail" data-lone-id="${escapeHtml(entry.loneId)}">Review</button>`
+                }
               </div>
             `
               )
@@ -1685,6 +1788,108 @@ function renderLoneQuizView() {
     renderLoneQuizView();
     return;
   }
+
+  // Dedicated "Which Did You Hear?" multiple-choice minimal-pair drill
+  if (entry.type === 'ear-check') {
+    const { card, answer, loneId } = entry;
+    const hasThird = Boolean(card.third?.word);
+    const isAnswered = qState.answered !== null;
+    const isCorrect = qState.answered === answer;
+
+    const choiceClass = (side) => {
+      if (!isAnswered) return '';
+      if (side === answer) return 'is-correct';
+      if (side === qState.answered) return 'is-wrong';
+      return '';
+    };
+
+    container.innerHTML = `
+      <div class="quiz-active-card">
+        <div class="quiz-topbar">
+          <span>Sound Check ${qState.index + 1} of ${qState.questions.length}</span>
+          <span>Score: <strong>${qState.score}</strong></span>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-lone-quiz-exit">Exit</button>
+        </div>
+
+        <div class="quiz-prompt-box">
+          <span class="quiz-prompt-kicker">Ear Check · Which Did You Hear?</span>
+          <div class="quiz-audio-stage">
+            <p class="quiz-sentence">Listen closely — which word was spoken?</p>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap; justify-content:center;">
+              <button type="button" class="btn btn-primary" id="btn-lone-quiz-play" data-rate="0.92">▶ Play Word</button>
+              <button type="button" class="btn btn-secondary" id="btn-lone-quiz-play-slow" data-rate="0.62">Play Slowly</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="quiz-choices ${hasThird ? 'has-third' : ''}">
+          <button type="button" class="quiz-choice-btn ${choiceClass('left')}" data-lone-ear-choice="left" ${isAnswered ? 'disabled' : ''}>
+            ${renderQuizChoiceContent(card, 'left', 'audio', isAnswered)}
+          </button>
+          <button type="button" class="quiz-choice-btn ${choiceClass('right')}" data-lone-ear-choice="right" ${isAnswered ? 'disabled' : ''}>
+            ${renderQuizChoiceContent(card, 'right', 'audio', isAnswered)}
+          </button>
+          ${
+            hasThird
+              ? `
+            <button type="button" class="quiz-choice-btn ${choiceClass('third')}" data-lone-ear-choice="third" ${isAnswered ? 'disabled' : ''}>
+              ${renderQuizChoiceContent(card, 'third', 'audio', isAnswered)}
+            </button>
+          `
+              : ''
+          }
+        </div>
+
+        ${
+          !isAnswered && !qState.showHint
+            ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-lone-ear-hint">Need a visual hint?</button>`
+            : ''
+        }
+        ${!isAnswered && qState.showHint ? `<div class="quiz-hint-box"><strong>Visual hint:</strong> ${renderInlineHighlights(entry.hint)}</div>` : ''}
+
+        ${
+          isAnswered
+            ? `
+          <div class="quiz-feedback">
+            <div class="quiz-feedback-head ${isCorrect ? 'ok' : 'nope'}">
+              <span>${isCorrect ? 'Spot on!' : `Close — you heard "${escapeHtml(card[answer].word)}"${card[answer].phonetic ? ` (${escapeHtml(card[answer].phonetic)})` : ''}`}</span>
+              ${
+                isSpeechSupported(state.voiceSettings)
+                  ? `<button type="button" class="speak-btn" data-action="compare-audio" data-id="${escapeHtml(card.id)}">▶ ${hasThird ? 'Hear All 3' : 'Hear Both'}</button>`
+                  : ''
+              }
+            </div>
+            <div>${renderCardVisual(card, { eager: true })}</div>
+            ${renderComboExampleBox(card, hasThird)}
+            <div class="card-rule" style="color:var(--ink);"><strong class="phrase-line">Rule</strong>${renderPhraseLines(card.visualRule)}</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+              <button type="button" class="btn btn-ghost btn-sm" data-action="detail-toggle-mastered" data-id="${escapeHtml(loneId)}">
+                ${getCardProgress(loneId).mastered ? '✓ Word Mastered' : 'Mark Word Mastered'}
+              </button>
+              <button type="button" class="btn btn-primary" id="btn-lone-ear-next">
+                ${qState.index + 1 < qState.questions.length ? 'Next Sound →' : 'See Summary →'}
+              </button>
+            </div>
+          </div>
+        `
+            : ''
+        }
+      </div>
+    `;
+
+    if (!isAnswered) {
+      setTimeout(() => {
+        speakWord(toSpeechItem(card, answer), {
+          rate: 0.92,
+          accent: state.accent,
+          voiceSettings: state.voiceSettings,
+          onError: (msg) => showToast(`Gemini voice fallback: ${msg}`),
+        });
+      }, 180);
+    }
+    return;
+  }
+
   const { card, sideKey, side, loneId, maskedExample } = entry;
   const cat = getCategoryMeta(card.category);
   const isAudioMode = qState.mode === 'audio' && isSpeechSupported(state.voiceSettings);
@@ -1775,10 +1980,15 @@ function renderQuizView() {
   const qState = state.quiz;
 
   if (qState.phase === 'setup') {
+    const isAudio = qState.mode === 'audio';
+    if (isAudio && qState.poolFilter === 'homophone') {
+      qState.poolFilter = 'all';
+    }
     const eligible = getAllCards().filter((c) => {
       if (!c.right?.word) return false;
+      if (isAudio) return isEarCheckCard(c);
       if (c.isRequest && !c.quiz) {
-        return qState.mode === 'audio' && !isHeteronymCard(c);
+        return false;
       }
       return true;
     });
@@ -1799,25 +2009,25 @@ function renderQuizView() {
             <span>Pick the right word to complete each sentence — silent friendly.</span>
           </button>
           <button type="button" class="quiz-mode-card ${qState.mode === 'audio' ? 'is-selected' : ''}" data-quiz-mode="audio" ${isSpeechSupported(state.voiceSettings) ? '' : 'disabled'}>
-            <strong>Ear-Check Audio</strong>
-            <span>Listen to one spoken word and pick which twin you heard.</span>
+            <strong>Which Did You Hear?</strong>
+            <span>Listen to one spoken word from a sound-alike combo and pick which twin you heard.</span>
           </button>
         </div>
 
         <div class="field" style="margin-bottom:1.25rem;">
           <label for="quiz-pool-select">Cards to include</label>
           <select id="quiz-pool-select">
-            <option value="all" ${qState.poolFilter === 'all' ? 'selected' : ''}>All combo cards (${allCount})</option>
+            <option value="all" ${qState.poolFilter === 'all' ? 'selected' : ''}>${isAudio ? `All sound-contrast combos (${allCount})` : `All combo cards (${allCount})`}</option>
             <option value="unmastered" ${qState.poolFilter === 'unmastered' ? 'selected' : ''}>Needs practice (${practiceCount})</option>
             <option value="spelling" ${qState.poolFilter === 'spelling' ? 'selected' : ''}>Spelling Traps only</option>
             <option value="pronunciation" ${qState.poolFilter === 'pronunciation' ? 'selected' : ''}>Sound &amp; Stress only</option>
-            <option value="homophone" ${qState.poolFilter === 'homophone' ? 'selected' : ''}>Homophones only</option>
+            ${isAudio ? '' : `<option value="homophone" ${qState.poolFilter === 'homophone' ? 'selected' : ''}>Homophones only</option>`}
             <option value="rule-breaker" ${qState.poolFilter === 'rule-breaker' ? 'selected' : ''}>Rule-Breakers only</option>
             <option value="faux-ami" ${qState.poolFilter === 'faux-ami' ? 'selected' : ''}>Faux Amis only</option>
           </select>
         </div>
 
-        <button type="button" class="btn btn-primary" id="btn-start-quiz">Start Practice Session</button>
+        <button type="button" class="btn btn-primary" id="btn-start-quiz">${isAudio ? 'Start Listening Quiz' : 'Start Practice Session'}</button>
       </div>
     `;
     return;
@@ -1890,7 +2100,7 @@ function renderQuizView() {
       </div>
 
       <div class="quiz-prompt-box">
-        <span class="quiz-prompt-kicker">${q.type === 'audio' ? 'Ear Check · Listen & Pick' : 'Visual Context · Pick the Right Word'}</span>
+        <span class="quiz-prompt-kicker">${q.type === 'audio' ? 'Ear Check · Which Did You Hear?' : 'Visual Context · Pick the Right Word'}</span>
         ${
           q.type === 'audio'
             ? `
@@ -1944,6 +2154,7 @@ function renderQuizView() {
             }
           </div>
           <div>${renderCardVisual(card, { eager: true })}</div>
+          ${renderComboExampleBox(card, hasThird)}
           <div class="card-rule" style="color:var(--ink);"><strong class="phrase-line">Rule</strong>${renderPhraseLines(card.visualRule)}</div>
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
             <button type="button" class="btn btn-ghost btn-sm" data-action="detail-toggle-mastered" data-id="${escapeHtml(card.id)}">
@@ -2560,7 +2771,7 @@ document.addEventListener('click', (e) => {
     return;
   }
 
-  // Solo Flashcard Practice interactions (Lone Examples tab)
+  // Solo Flashcard & Listening Practice interactions (Examples tab)
   const loneQuizModeBtn = e.target.closest('[data-lone-quiz-mode]');
   if (loneQuizModeBtn) {
     state.loneQuiz.mode = loneQuizModeBtn.dataset.loneQuizMode;
@@ -2575,6 +2786,8 @@ document.addEventListener('click', (e) => {
     state.loneQuiz.index = 0;
     state.loneQuiz.score = 0;
     state.loneQuiz.revealed = false;
+    state.loneQuiz.answered = null;
+    state.loneQuiz.showHint = false;
     state.loneQuiz.missed = [];
     state.loneQuiz.phase = 'active';
     renderQuizView();
@@ -2584,6 +2797,8 @@ document.addEventListener('click', (e) => {
   if (e.target.id === 'btn-lone-quiz-setup' || e.target.id === 'btn-lone-quiz-exit') {
     stopSpeaking();
     state.loneQuiz.phase = 'setup';
+    state.loneQuiz.answered = null;
+    state.loneQuiz.showHint = false;
     renderQuizView();
     return;
   }
@@ -2598,6 +2813,41 @@ document.addEventListener('click', (e) => {
         onError: (msg) => showToast(`Gemini voice fallback: ${msg}`),
       });
     }
+    return;
+  }
+
+  if (e.target.id === 'btn-lone-ear-hint') {
+    state.loneQuiz.showHint = true;
+    renderQuizView();
+    return;
+  }
+
+  const loneEarChoiceBtn = e.target.closest('[data-lone-ear-choice]');
+  if (loneEarChoiceBtn && state.loneQuiz.answered === null) {
+    const pick = loneEarChoiceBtn.dataset.loneEarChoice;
+    const entry = state.loneQuiz.questions[state.loneQuiz.index];
+    if (entry) {
+      state.loneQuiz.answered = pick;
+      if (pick === entry.answer) {
+        state.loneQuiz.score += 1;
+      } else {
+        state.loneQuiz.missed.push(entry);
+      }
+      renderQuizView();
+    }
+    return;
+  }
+
+  if (e.target.id === 'btn-lone-ear-next') {
+    stopSpeaking();
+    if (state.loneQuiz.index + 1 < state.loneQuiz.questions.length) {
+      state.loneQuiz.index += 1;
+      state.loneQuiz.answered = null;
+      state.loneQuiz.showHint = false;
+    } else {
+      state.loneQuiz.phase = 'summary';
+    }
+    renderQuizView();
     return;
   }
 

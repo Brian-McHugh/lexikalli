@@ -1796,6 +1796,93 @@ dialog.modal[open]:where(:not([data-closing])) {
   text-decoration-color: var(--sage);
 }
 
+.combo-example-box {
+  padding: 0.85rem 1.05rem;
+  border-radius: var(--radius-md);
+  background: var(--cobalt-soft);
+  border: 1px solid color-mix(in srgb, var(--cobalt) 26%, var(--border));
+}
+
+.combo-example-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cobalt);
+  margin-bottom: 0.3rem;
+}
+
+.combo-example-box p {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.mistake-callout-box {
+  padding: 0.85rem 1.05rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+
+.mistake-callout-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--terracotta);
+  margin-bottom: 0.45rem;
+}
+
+.mistake-callout-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+}
+
+.mistake-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  line-height: 1.42;
+  color: var(--ink);
+}
+
+.mistake-row.is-wrong {
+  color: var(--ink-muted);
+}
+
+.mistake-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  border-radius: 50%;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.mistake-row.is-wrong .mistake-badge {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.mistake-row.is-right .mistake-badge {
+  background: var(--sage-soft);
+  color: var(--sage);
+}
+
 .french-trap-box {
   padding: 0.95rem 1.05rem;
   border-radius: var(--radius-md);
