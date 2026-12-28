@@ -597,3 +597,46 @@ export function renderLoneVisual(card, sideKey, { eager = false, showCaption = t
   `;
 }
 
+/**
+ * Renders a full-bleed 16:9 visual photo (or fallback draft card) for an everyday idiom.
+ */
+export function renderIdiomVisual(idiom, { eager = false, showCaption = true } = {}) {
+  const exprLabel = escapeXml(idiom?.expression || 'Idiom');
+  const cap = showCaption && idiom?.photoCaption ? escapeXml(idiom.photoCaption) : '';
+  const loadingAttr = eager ? 'eager' : 'lazy';
+  const fetchPriorityAttr = eager ? ' fetchpriority="high"' : '';
+
+  if (idiom?.photo) {
+    const photoSrc = resolveCardPhotoUrl(idiom.photo);
+    return `
+      <figure class="photo-diptych photo-idiom">
+        <img
+          class="mnemonic-photo"
+          src="${escapeXml(photoSrc)}"
+          alt="Visual scene for the English idiom ${exprLabel}"
+          width="840"
+          height="472"
+          loading="${loadingAttr}"
+          decoding="async"${fetchPriorityAttr}
+        />
+        ${
+          cap
+            ? `<figcaption class="photo-captions is-idiom" aria-hidden="true"><span class="photo-cap cap-idiom">${cap}</span></figcaption>`
+            : ''
+        }
+      </figure>
+    `;
+  }
+
+  return `
+    <div class="request-solo side-idiom" role="img" aria-label="Idiom card for ${exprLabel}">
+      <span class="request-solo-word">${exprLabel}</span>
+      ${
+        idiom?.isRequest
+          ? '<span class="request-draft-pill">Idiom request · ready to refine</span>'
+          : ''
+      }
+    </div>
+  `;
+}
+

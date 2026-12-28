@@ -119,7 +119,8 @@ export function saveColorSchemeOverride(mode) {
 export function loadAppMode() {
   try {
     const val = localStorage.getItem(KEYS.appMode);
-    return val === 'pairs' ? 'pairs' : 'lone';
+    if (val === 'pairs' || val === 'idioms') return val;
+    return 'lone';
   } catch {
     return 'lone';
   }
@@ -127,7 +128,8 @@ export function loadAppMode() {
 
 export function saveAppMode(mode) {
   try {
-    localStorage.setItem(KEYS.appMode, mode === 'pairs' ? 'pairs' : 'lone');
+    const clean = mode === 'pairs' || mode === 'idioms' ? mode : 'lone';
+    localStorage.setItem(KEYS.appMode, clean);
   } catch {}
 }
 

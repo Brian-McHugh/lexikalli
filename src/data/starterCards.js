@@ -44,6 +44,12 @@ export const CATEGORIES = {
     shortLabel: 'Faux Amis',
     accent: 'sage',
   },
+  idiom: {
+    id: 'idiom',
+    label: 'Everyday Idioms',
+    shortLabel: 'Idiom',
+    accent: 'teal',
+  },
 };
 
 export const STARTER_CARDS = [
@@ -430,7 +436,7 @@ export const STARTER_CARDS = [
     earCheck: true,
     title: 'choir vs. chore',
     tagline: '"ch" + "-oir" breaks every phonics rule: KWY-ər (like fire) vs. CHOR',
-    visualRule: 'choir → starts with KW, rhymes with "fire" (KWY-ər)\nchore → normal CHOR (like chair)',
+    visualRule: 'choir → starts with KW, rhymes with "fire"\nchore → normal CHOR (like chair)',
     commonMistake: {
       wrong: 'Saying "shwar" or "kwar" from French "chœur"',
       right: 'KWY-ər — starts with KW, rhymes with "fire"',
@@ -451,7 +457,7 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'noun',
       frenchEquiv: 'chorale · chœur',
-      hook: 'Candlelit cathedral singers — zero "ch" sound\nStarts with a KW sound, rhymes with "fire" (KWY-ər)',
+      hook: 'Candlelit cathedral singers — zero "ch" sound\nStarts with a KW sound, rhymes with "fire"',
       example: 'The cathedral [choir] rehearsed by candlelight.',
     },
     right: {

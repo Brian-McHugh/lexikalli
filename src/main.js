@@ -1,6 +1,7 @@
 import './styles/main.css';
 import { CATEGORIES, STARTER_CARDS } from './data/starterCards.js';
-import { renderCardVisual, renderLoneVisual } from './visuals/illustrations.js';
+import { STARTER_IDIOMS } from './data/starterIdioms.js';
+import { renderCardVisual, renderIdiomVisual, renderLoneVisual } from './visuals/illustrations.js';
 import {
   buildShareUrl,
   clearShareHash,
@@ -50,7 +51,7 @@ function getCategoryMeta(categoryId) {
 }
 
 const state = {
-  appMode: loadAppMode(), // 'pairs' | 'lone'
+  appMode: loadAppMode(), // 'lone' | 'pairs' | 'idioms'
   loneSort: loadLoneSort(), // 'az' | 'shuffle' | 'deck'
   loneShuffleIds: [],
   view: 'explore', // 'explore' | 'quiz'
@@ -62,8 +63,9 @@ const state = {
   voiceSettings: loadVoiceSettings(),
   activeDetailId: null,
   activeDetailLoneId: null,
+  activeDetailIdiomId: null,
   speakingCardId: null,
-  speakingSide: null, // 'left' | 'right' | 'third' | null
+  speakingSide: null, // 'left' | 'right' | 'third' | 'idiom' | null
   audioLoading: false,
   editingCard: null,
   pendingDeleteConfirm: false,
@@ -88,6 +90,17 @@ const state = {
     score: 0,
     revealed: false,
     answered: null, // 'left' | 'right' | 'third' | null (for ear-check mode)
+    showHint: false,
+    missed: [],
+  },
+  idiomQuiz: {
+    phase: 'setup', // 'setup' | 'active' | 'summary'
+    mode: 'situation', // 'situation' | 'meaning'
+    poolFilter: 'all', // 'all' | 'unmastered'
+    questions: [],
+    index: 0,
+    score: 0,
+    answered: null, // idiom.id | null
     showHint: false,
     missed: [],
   },
@@ -156,10 +169,70 @@ function renderStressSkyline(syllables = []) {
 
 function getAllCards() {
   // Put newly created custom cards right after the 2 signature starter pairs, or at top when custom filter active
-  const customById = new Map(state.customCards.map((c) => [c.id, c]));
+  const nonIdiomCustom = state.customCards.filter((c) => c.category !== 'idiom');
+  const customById = new Map(nonIdiomCustom.map((c) => [c.id, c]));
   const starters = STARTER_CARDS.map((c) => customById.get(c.id) || c);
-  const pureCustom = state.customCards.filter((c) => !STARTER_CARDS.some((s) => s.id === c.id));
+  const pureCustom = nonIdiomCustom.filter((c) => !STARTER_CARDS.some((s) => s.id === c.id));
   return [...pureCustom, ...starters];
+}
+
+function normalizeCustomIdiom(card) {
+  const expr = card.expression || card.left?.word || card.title || 'New Idiom';
+  return {
+    ...card,
+    category: 'idiom',
+    expression: expr,
+    meaning: card.meaning || card.comment || card.tagline || '',
+    literal: card.literal || '',
+    phonetic: card.phonetic || card.left?.phonetic || '',
+    frenchEquiv: card.frenchEquiv || card.left?.frenchEquiv || '',
+    hook: card.hook || card.comment || card.visualRule || '',
+    example: card.example || card.left?.example || '',
+    isStarter: Boolean(card.isStarter),
+    isRequest: card.isStarter ? false : card.isRequest ?? true,
+  };
+}
+
+function getAllIdioms() {
+  const customIdioms = state.customCards
+    .filter((c) => c.category === 'idiom')
+    .map(normalizeCustomIdiom);
+  const customById = new Map(customIdioms.map((c) => [c.id, c]));
+  const starters = STARTER_IDIOMS.map((c) => customById.get(c.id) || c);
+  const pureCustom = customIdioms.filter((c) => !STARTER_IDIOMS.some((s) => s.id === c.id));
+  return [...pureCustom, ...starters];
+}
+
+function getFilteredIdioms() {
+  const all = getAllIdioms();
+  const q = state.search.trim().toLowerCase();
+
+  return all.filter((idiom) => {
+    const prog = getCardProgress(idiom.id);
+    if (state.filter === 'starred' && !prog.starred) return false;
+    if (state.filter === 'unmastered' && prog.mastered) return false;
+    if (state.filter === 'custom' && idiom.isStarter) return false;
+
+    if (!q) return true;
+    const haystack = [
+      idiom.expression,
+      idiom.meaning,
+      idiom.literal,
+      idiom.frenchEquiv,
+      idiom.hook,
+      idiom.example,
+      idiom.comment,
+      idiom.frenchTrap,
+      idiom.commonMistake?.wrong,
+      idiom.commonMistake?.right,
+    ]
+      .filter(Boolean)
+      .map(stripInlineHighlights)
+      .join(' ')
+      .toLowerCase();
+
+    return haystack.includes(q);
+  });
 }
 
 function getCardProgress(id) {
@@ -415,16 +488,22 @@ window.addEventListener('storage', (e) => {
 function updateCountsAndProgress() {
   const allPairs = getAllCards();
   const allLone = getAllLoneEntries();
+  const allIdioms = getAllIdioms();
   const isLone = state.appMode === 'lone';
+  const isIdioms = state.appMode === 'idioms';
 
   const pairsBadge = document.getElementById('tab-count-pairs');
   const loneBadge = document.getElementById('tab-count-lone');
+  const idiomsBadge = document.getElementById('tab-count-idioms');
   if (pairsBadge) pairsBadge.textContent = String(allPairs.length);
   if (loneBadge) loneBadge.textContent = String(allLone.length);
+  if (idiomsBadge) idiomsBadge.textContent = String(allIdioms.length);
 
-  const items = isLone
-    ? allLone.map((e) => ({ id: e.loneId, category: e.card.category, isStarter: e.card.isStarter }))
-    : allPairs.map((c) => ({ id: c.id, category: c.category, isStarter: c.isStarter }));
+  const items = isIdioms
+    ? allIdioms.map((i) => ({ id: i.id, category: 'idiom', isStarter: i.isStarter }))
+    : isLone
+      ? allLone.map((e) => ({ id: e.loneId, category: e.card.category, isStarter: e.card.isStarter }))
+      : allPairs.map((c) => ({ id: c.id, category: c.category, isStarter: c.isStarter }));
 
   const total = items.length;
   const masteredCount = items.filter((item) => getCardProgress(item.id).mastered).length;
@@ -712,6 +791,110 @@ function renderLoneCardMarkup(entry, idx = 0, anchorLetter = null) {
   `;
 }
 
+function renderIdiomCardMarkup(idiom, idx = 0) {
+  const prog = getCardProgress(idiom.id);
+  const isSpeakingThis = state.speakingCardId === idiom.id && state.speakingSide === 'idiom';
+  const hookCopy = idiom.hook || idiom.comment || '';
+  const showSecondaryTag = !idiom.isStarter;
+
+  return `
+    <div class="card-slot">
+      <article class="lexi-card lexi-card-idiom ${prog.mastered ? 'is-mastered' : ''}" data-idiom-id="${escapeHtml(idiom.id)}">
+        <div class="card-top-bar">
+          <div class="card-top-meta">
+            <span class="cat-tag cat-idiom">Idiom</span>
+            ${showSecondaryTag ? `<span class="custom-tag">${idiom.isRequest ? 'Request' : 'Custom'}</span>` : ''}
+          </div>
+          <div class="card-top-actions">
+            <button
+              type="button"
+              class="mini-icon-btn ${prog.starred ? 'is-starred' : ''}"
+              data-action="toggle-star"
+              data-id="${escapeHtml(idiom.id)}"
+              aria-label="${prog.starred ? 'Remove star from' : 'Star'} ${escapeHtml(idiom.expression)}"
+              aria-pressed="${prog.starred}"
+              title="Star for quick review"
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="${prog.starred ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="mini-icon-btn ${prog.mastered ? 'is-mastered' : ''}"
+              data-action="toggle-mastered"
+              data-id="${escapeHtml(idiom.id)}"
+              aria-label="${prog.mastered ? 'Unmark mastered for' : 'Mark mastered for'} ${escapeHtml(idiom.expression)}"
+              aria-pressed="${prog.mastered}"
+              title="${prog.mastered ? 'Mastered!' : 'Mark as mastered'}"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="${prog.mastered ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+                <circle cx="12" cy="12" r="9.5" />
+                <path d="M8.5 12.2l2.4 2.4 4.8-5.1" stroke="${prog.mastered ? 'var(--surface)' : 'currentColor'}" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="card-visual-trigger"
+          data-action="open-idiom-detail"
+          data-id="${escapeHtml(idiom.id)}"
+          aria-label="Open full breakdown for ${escapeHtml(idiom.expression)}"
+        >
+          ${renderIdiomVisual(idiom, { eager: idx < 4 })}
+        </button>
+
+        <div class="card-body">
+          <div class="idiom-head-box ${isSpeakingThis ? 'is-speaking' : ''}" data-side-pill="${escapeHtml(idiom.id)}:idiom">
+            <span class="idiom-expression">${escapeHtml(idiom.expression)}</span>
+            ${idiom.meaning ? `<span class="idiom-meaning">${escapeHtml(idiom.meaning)}</span>` : ''}
+            ${
+              idiom.frenchEquiv
+                ? `<span class="idiom-fr-row"><span class="idiom-fr-badge">FR</span><span>${escapeHtml(idiom.frenchEquiv)}</span></span>`
+                : ''
+            }
+          </div>
+
+          <p class="card-rule side-idiom ${hookCopy ? '' : 'is-placeholder'}">
+            ${renderPhraseLines(hookCopy || 'Saved idiom request — ready for visual tricks & tips')}
+          </p>
+
+          <div class="card-footer-actions">
+            ${
+              isSpeechSupported(state.voiceSettings)
+                ? `
+              <button
+                type="button"
+                class="speak-btn ${isSpeakingThis ? 'is-playing' : ''}"
+                data-action="speak-single"
+                data-word="${escapeHtml(idiom.expression)}"
+                data-rate="0.94"
+                data-card-id="${escapeHtml(idiom.id)}"
+                data-side="idiom"
+                aria-label="Listen to ${escapeHtml(idiom.expression)}"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" stroke-linecap="round" />
+                </svg>
+                <span>Listen</span>
+              </button>
+            `
+                : '<span></span>'
+            }
+            <button type="button" class="open-card-btn" data-action="open-idiom-detail" data-id="${escapeHtml(idiom.id)}">
+              <span>${idiom.isRequest ? 'View / Share' : 'Full Trick'}</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+      </article>
+    </div>
+  `;
+}
+
 // ============================================================================
 // Mobile Right-Side A–Z Quick-Jump Letter Menu (Examples View)
 // ============================================================================
@@ -771,6 +954,18 @@ function jumpToAlphaLetter(letter, { instant = false, clientY = null, focusTarge
   showAlphaLoupe(letter, clientY);
 }
 
+function getNextAppMode(mode) {
+  if (mode === 'lone') return 'pairs';
+  if (mode === 'pairs') return 'idioms';
+  return 'lone';
+}
+
+function getAppModeLabel(mode) {
+  if (mode === 'pairs') return 'Combos';
+  if (mode === 'idioms') return 'Idioms';
+  return 'Examples';
+}
+
 function syncAlphaIndexNav(letters) {
   const nav = document.getElementById('alpha-index-nav');
   const viewExplore = document.getElementById('view-explore');
@@ -796,8 +991,8 @@ function syncAlphaIndexNav(letters) {
     return;
   }
 
-  const targetMode = state.appMode === 'lone' ? 'pairs' : 'lone';
-  const switchLabel = targetMode === 'pairs' ? 'Switch to Combos' : 'Switch to Examples';
+  const targetMode = getNextAppMode(state.appMode);
+  const switchLabel = `Switch to ${getAppModeLabel(targetMode)}`;
   const switchBtnHtml = `
     <button
       type="button"
@@ -952,6 +1147,19 @@ function renderExploreGrid() {
   const grid = document.getElementById('cards-grid');
   const empty = document.getElementById('empty-state');
 
+  if (state.appMode === 'idioms') {
+    syncAlphaIndexNav([]);
+    const idioms = getFilteredIdioms();
+    if (!idioms.length) {
+      grid.innerHTML = '';
+      empty.hidden = false;
+      return;
+    }
+    empty.hidden = true;
+    grid.innerHTML = idioms.map((idiom, idx) => renderIdiomCardMarkup(idiom, idx)).join('');
+    return;
+  }
+
   if (state.appMode === 'lone') {
     const entries = getFilteredLoneEntries();
     if (!entries.length) {
@@ -1027,6 +1235,22 @@ function toSpeechItem(card, sideKey) {
     phonetic: side.phonetic || '',
     ipa: side.ipa || '',
     partOfSpeech: side.partOfSpeech || '',
+  };
+}
+
+function toIdiomSpeechItem(idiom) {
+  if (!idiom?.expression) return null;
+  return {
+    cardId: idiom.id,
+    side: 'idiom',
+    word: idiom.expression,
+    geminiSpeechText: idiom.geminiSpeechText || '',
+    browserSpeechText: idiom.browserSpeechText || '',
+    speechVersion: idiom.speechVersion || 1,
+    speechCue: idiom.speechCue || '',
+    phonetic: idiom.phonetic || '',
+    ipa: '',
+    partOfSpeech: 'idiom',
   };
 }
 
@@ -1120,6 +1344,7 @@ function openDetailModal(cardId) {
 
   state.activeDetailId = cardId;
   state.activeDetailLoneId = null;
+  state.activeDetailIdiomId = null;
   const prog = getCardProgress(card.id);
   const cat = getCategoryMeta(card.category);
   const hasPair = Boolean(card.right?.word);
@@ -1268,6 +1493,7 @@ function openLoneDetailModal(loneId) {
   const { card, sideKey, side, displayTitle } = entry;
   state.activeDetailLoneId = loneId;
   state.activeDetailId = null;
+  state.activeDetailIdiomId = null;
 
   const prog = getCardProgress(loneId);
   const cat = getCategoryMeta(card.category);
@@ -1352,6 +1578,183 @@ function openLoneDetailModal(loneId) {
           ← Prev
         </button>
         <button type="button" class="btn btn-ghost btn-sm" data-action="lone-detail-nav" data-lone-id="${nextEntry ? escapeHtml(nextEntry.loneId) : ''}" ${nextEntry ? '' : 'disabled'}>
+          Next →
+        </button>
+      </div>
+    </div>
+  `;
+
+  if (!detailDialog.open) {
+    detailDialog.showModal();
+  }
+}
+
+function openIdiomDetailModal(idiomId) {
+  const visible = getFilteredIdioms();
+  const all = getAllIdioms();
+  const idiom = all.find((item) => item.id === idiomId);
+  if (!idiom) return;
+
+  state.activeDetailIdiomId = idiomId;
+  state.activeDetailId = null;
+  state.activeDetailLoneId = null;
+
+  const prog = getCardProgress(idiom.id);
+  const idx = visible.findIndex((item) => item.id === idiomId);
+  const prevIdiom = idx > 0 ? visible[idx - 1] : null;
+  const nextIdiom = idx >= 0 && idx < visible.length - 1 ? visible[idx + 1] : null;
+  const showSecondaryTag = !idiom.isStarter;
+
+  const container = document.getElementById('detail-content');
+  container.innerHTML = `
+    <div class="modal-header">
+      <div>
+        <div class="card-top-meta" style="margin-bottom:0.35rem;">
+          <span class="cat-tag cat-idiom">Everyday Idiom</span>
+          ${showSecondaryTag ? `<span class="custom-tag">${idiom.isRequest ? 'Request' : 'Custom Idiom'}</span>` : ''}
+        </div>
+        <h1 id="detail-title" class="modal-title">${escapeHtml(idiom.expression)}</h1>
+        ${idiom.meaning ? `<p class="modal-subtitle">${escapeHtml(idiom.meaning)}</p>` : ''}
+      </div>
+      <button type="button" class="btn btn-ghost icon-only modal-close" data-close-dialog="detail-dialog" aria-label="Close idiom detail">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="detail-body">
+      <div class="detail-artwork">${renderIdiomVisual(idiom, { eager: true })}</div>
+
+      <div class="detail-compare-bar" data-detail-side="${escapeHtml(idiom.id)}:idiom">
+        <p class="detail-rule-banner">${renderPhraseLines(idiom.hook || 'Everyday English expression')}</p>
+        ${
+          isSpeechSupported(state.voiceSettings)
+            ? `
+          <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              data-action="speak-single"
+              data-word="${escapeHtml(idiom.expression)}"
+              data-rate="0.94"
+              data-card-id="${escapeHtml(idiom.id)}"
+              data-side="idiom"
+            >
+              ▶ Play
+            </button>
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              data-action="speak-single"
+              data-word="${escapeHtml(idiom.expression)}"
+              data-rate="0.72"
+              data-card-id="${escapeHtml(idiom.id)}"
+              data-side="idiom"
+            >
+              Slow
+            </button>
+          </div>
+        `
+            : ''
+        }
+      </div>
+
+      ${
+        idiom.literal || idiom.meaning
+          ? `
+        <div class="idiom-contrast-grid">
+          ${
+            idiom.literal
+              ? `
+            <div class="idiom-contrast-card">
+              <span class="idiom-contrast-label">Literal Picture</span>
+              <p class="idiom-contrast-text">${escapeHtml(idiom.literal)}</p>
+            </div>
+          `
+              : ''
+          }
+          ${
+            idiom.meaning
+              ? `
+            <div class="idiom-contrast-card is-real">
+              <span class="idiom-contrast-label">What It Really Means</span>
+              <p class="idiom-contrast-text">${escapeHtml(idiom.meaning)}</p>
+            </div>
+          `
+              : ''
+          }
+        </div>
+      `
+          : ''
+      }
+
+      ${
+        idiom.example
+          ? `
+        <div class="idiom-example-box">
+          <div class="idiom-example-head">
+            <span class="idiom-example-label">In Real Life</span>
+            ${
+              idiom.frenchEquiv
+                ? `<span class="idiom-fr-row"><span class="idiom-fr-badge">FR</span><span>${escapeHtml(idiom.frenchEquiv)}</span></span>`
+                : ''
+            }
+          </div>
+          <p class="idiom-example-sentence">“${renderExampleSentence(idiom.example)}”</p>
+        </div>
+      `
+          : ''
+      }
+
+      ${
+        idiom.comment
+          ? `
+        <div class="request-note-box">
+          <div class="request-note-label">Notes &amp; Comments</div>
+          <p>${escapeHtml(idiom.comment)}</p>
+        </div>
+      `
+          : ''
+      }
+
+      ${renderCommonMistakeBox(idiom)}
+
+      ${
+        idiom.frenchTrap
+          ? `
+        <div class="french-trap-box">
+          <div class="french-trap-label">En français · French Match</div>
+          <p>${renderInlineHighlights(idiom.frenchTrap)}</p>
+        </div>
+      `
+          : ''
+      }
+    </div>
+
+    <div class="detail-footer-nav">
+      <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+        <button type="button" class="btn ${prog.mastered ? 'btn-primary' : 'btn-secondary'} btn-sm" data-action="detail-toggle-mastered" data-id="${escapeHtml(idiom.id)}">
+          ${prog.mastered ? '✓ Mastered' : 'Mark Mastered'}
+        </button>
+        ${
+          !idiom.isStarter
+            ? `
+          <button type="button" class="btn btn-secondary btn-sm" data-action="share-single-card" data-id="${escapeHtml(idiom.id)}">
+            Share Link
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" data-action="edit-card" data-id="${escapeHtml(idiom.id)}">
+            Edit
+          </button>
+        `
+            : ''
+        }
+      </div>
+      <div style="display:flex; gap:0.35rem;">
+        <button type="button" class="btn btn-ghost btn-sm" data-action="idiom-detail-nav" data-id="${prevIdiom ? escapeHtml(prevIdiom.id) : ''}" ${prevIdiom ? '' : 'disabled'}>
+          ← Prev
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="idiom-detail-nav" data-id="${nextIdiom ? escapeHtml(nextIdiom.id) : ''}" ${nextIdiom ? '' : 'disabled'}>
           Next →
         </button>
       </div>
@@ -1480,19 +1883,21 @@ function openStudioModal(cardToEdit = null, duplicateMode = false) {
     titleEl.textContent = duplicateMode ? 'Duplicate Card' : 'Edit Card';
     saveBtn.textContent = duplicateMode ? 'Save as New Card' : 'Save Changes';
     document.getElementById('field-id').value = duplicateMode ? '' : cardToEdit.id;
-    document.getElementById('field-left-word').value = cardToEdit.left?.word || '';
+    document.getElementById('field-left-word').value = cardToEdit.left?.word || cardToEdit.expression || '';
     document.getElementById('field-right-word').value = [cardToEdit.right?.word, cardToEdit.third?.word]
       .filter(Boolean)
       .join(', ');
     document.getElementById('field-category').value = CATEGORIES[cardToEdit.category] ? cardToEdit.category : '';
-    document.getElementById('field-comment').value = stripInlineHighlights(cardToEdit.comment || cardToEdit.visualRule || '');
+    document.getElementById('field-comment').value = stripInlineHighlights(
+      cardToEdit.comment || cardToEdit.visualRule || cardToEdit.meaning || ''
+    );
     delBtn.hidden = duplicateMode || cardToEdit.isStarter;
     delBtn.textContent = 'Delete Card';
   } else {
     titleEl.textContent = 'Add a New Card';
     saveBtn.textContent = 'Save Card';
     document.getElementById('field-id').value = '';
-    document.getElementById('field-category').value = '';
+    document.getElementById('field-category').value = state.appMode === 'idioms' ? 'idiom' : '';
     delBtn.hidden = true;
   }
 
@@ -1535,7 +1940,11 @@ studioForm.addEventListener('submit', (e) => {
   state.editingCard = null;
   const ok = saveCustomCards(state.customCards);
   closeDialogSmoothly(studioDialog);
-  renderExploreGrid();
+  if (card.category === 'idiom' && state.appMode !== 'idioms') {
+    switchAppMode('idioms');
+  } else {
+    renderExploreGrid();
+  }
   showToast(ok ? `Saved "${card.title}"! Tap Share Link anytime to send requests.` : 'Saved for this session (storage full).');
 });
 
@@ -2006,7 +2415,239 @@ function renderLoneQuizView() {
   }
 }
 
+function buildIdiomQuizQuestions() {
+  const all = getAllIdioms().filter((i) => i.expression && i.meaning);
+  const { poolFilter, mode } = state.idiomQuiz;
+  let pool = all;
+  if (poolFilter === 'unmastered') {
+    pool = all.filter((i) => !getCardProgress(i.id).mastered);
+  }
+  if (!pool.length) pool = all;
+
+  const shuffled = [...pool].sort(() => Math.random() - 0.5);
+  return shuffled.map((idiom) => {
+    const distractors = all
+      .filter((other) => other.id !== idiom.id)
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3);
+    const options = [idiom, ...distractors].sort(() => Math.random() - 0.5);
+    return {
+      idiom,
+      type: mode,
+      options,
+    };
+  });
+}
+
+function renderIdiomQuizView() {
+  const container = document.getElementById('quiz-container');
+  const qState = state.idiomQuiz;
+  const eligible = getAllIdioms().filter((i) => i.expression && i.meaning);
+
+  if (qState.phase === 'setup') {
+    const allCount = eligible.length;
+    const practiceCount = eligible.filter((i) => !getCardProgress(i.id).mastered).length;
+    container.innerHTML = `
+      <div class="quiz-setup-card">
+        <h1 class="quiz-title">Idioms Quick Practice</h1>
+        <p class="quiz-lead">Match everyday English idioms to real-life moments and meanings — all ${allCount} idioms in a quick round.</p>
+
+        <div class="quiz-mode-grid" role="group" aria-label="Idiom practice style">
+          <button type="button" class="quiz-mode-card ${qState.mode === 'situation' ? 'is-selected' : ''}" data-idiom-quiz-mode="situation">
+            <strong>Pick the Idiom</strong>
+            <span>Read a real-life situation and choose the natural English expression.</span>
+          </button>
+          <button type="button" class="quiz-mode-card ${qState.mode === 'meaning' ? 'is-selected' : ''}" data-idiom-quiz-mode="meaning">
+            <strong>What Does It Mean?</strong>
+            <span>See &amp; hear an idiom and pick what native speakers really mean.</span>
+          </button>
+        </div>
+
+        <div class="quiz-pool-row">
+          <label for="idiom-quiz-pool-select">Practice deck:</label>
+          <select id="idiom-quiz-pool-select">
+            <option value="all" ${qState.poolFilter === 'all' ? 'selected' : ''}>All Idioms (${allCount})</option>
+            <option value="unmastered" ${qState.poolFilter === 'unmastered' ? 'selected' : ''}>Still Practicing (${practiceCount})</option>
+          </select>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="btn-start-idiom-quiz" ${allCount < 2 ? 'disabled' : ''}>
+          Start Idioms Quiz →
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  if (qState.phase === 'summary') {
+    const total = qState.questions.length;
+    const pct = total ? Math.round((qState.score / total) * 100) : 0;
+    const msg =
+      pct === 100
+        ? 'Flawless! You sound just like a local!'
+        : pct >= 75
+          ? 'Super natural! Those idioms are sticking fast.'
+          : 'Great warmup! Tap any idiom below to review the visual trick.';
+
+    container.innerHTML = `
+      <div class="quiz-summary-card">
+        <div class="score-ring">${qState.score}/${total}</div>
+        <h1 class="quiz-title">${pct}% Natural</h1>
+        <p class="quiz-lead">${msg}</p>
+
+        ${
+          qState.missed.length
+            ? `
+          <div style="text-align:left; margin: 1.25rem 0;">
+            <strong style="font-size:0.86rem; color:var(--ink-muted); text-transform:uppercase; letter-spacing:0.05em;">Review These Idioms:</strong>
+            <div style="display:flex; flex-direction:column; gap:0.45rem; margin-top:0.55rem;">
+              ${qState.missed
+                .map(
+                  (idiom) => `
+                <button type="button" class="btn btn-secondary" style="justify-content:space-between;" data-action="open-idiom-detail" data-id="${escapeHtml(idiom.id)}">
+                  <span>${escapeHtml(idiom.expression)}</span>
+                  <span style="color:var(--ink-muted); font-weight:500;">${escapeHtml(idiom.meaning)} →</span>
+                </button>
+              `
+                )
+                .join('')}
+            </div>
+          </div>
+        `
+            : ''
+        }
+
+        <div class="quiz-summary-actions">
+          <button type="button" class="btn btn-primary" id="btn-idiom-quiz-again">Practice Again</button>
+          <button type="button" class="btn btn-secondary" id="btn-idiom-quiz-setup">Change Mode</button>
+          <button type="button" class="btn btn-ghost" data-view="explore">Back to Idioms</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const q = qState.questions[qState.index];
+  if (!q) {
+    qState.phase = 'setup';
+    renderIdiomQuizView();
+    return;
+  }
+
+  const { idiom, type, options } = q;
+  const isAnswered = qState.answered !== null;
+  const isCorrect = isAnswered && qState.answered === idiom.id;
+  const isMeaningMode = type === 'meaning';
+
+  const choiceClass = (optId) => {
+    if (!isAnswered) return '';
+    if (optId === idiom.id) return 'is-correct';
+    if (optId === qState.answered) return 'is-wrong';
+    return '';
+  };
+
+  container.innerHTML = `
+    <div class="quiz-active-card">
+      <div class="quiz-top-meta">
+        <span>Idiom ${qState.index + 1} of ${qState.questions.length} · Score ${qState.score}</span>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-idiom-quiz-exit">Exit</button>
+      </div>
+
+      ${
+        isMeaningMode
+          ? `
+        <div class="quiz-audio-stage">
+          <p class="quiz-prompt" style="margin-bottom:0.35rem;">What does <strong>“${escapeHtml(idiom.expression)}”</strong> really mean?</p>
+          ${
+            isSpeechSupported(state.voiceSettings)
+              ? `
+            <div style="display:flex; gap:0.5rem; justify-content:center; flex-wrap:wrap; margin-top:0.45rem;">
+              <button type="button" class="btn btn-primary" id="btn-idiom-quiz-play" data-rate="0.94">▶ Hear Idiom</button>
+              <button type="button" class="btn btn-secondary" id="btn-idiom-quiz-play-slow" data-rate="0.72">Slow</button>
+            </div>
+          `
+              : ''
+          }
+        </div>
+      `
+          : `
+        <p class="quiz-prompt">${escapeHtml(idiom.quiz?.prompt || `Which idiom means "${idiom.meaning}"?`)}</p>
+      `
+      }
+
+      ${
+        !isAnswered && idiom.quiz?.hint && !qState.showHint
+          ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-idiom-quiz-hint" style="align-self:flex-start;">Need a hint?</button>`
+          : ''
+      }
+      ${
+        qState.showHint && !isAnswered && idiom.quiz?.hint
+          ? `<div class="quiz-hint-pill">Hint: ${escapeHtml(idiom.quiz.hint)}</div>`
+          : ''
+      }
+
+      <div class="idiom-quiz-choices ${isMeaningMode ? 'is-meaning-choices' : ''}">
+        ${options
+          .map(
+            (opt) => `
+          <button
+            type="button"
+            class="quiz-choice-btn ${choiceClass(opt.id)}"
+            data-idiom-quiz-choice="${escapeHtml(opt.id)}"
+            ${isAnswered ? 'disabled' : ''}
+          >
+            <span class="quiz-choice-word">${escapeHtml(isMeaningMode ? opt.meaning : opt.expression)}</span>
+          </button>
+        `
+          )
+          .join('')}
+      </div>
+
+      ${
+        isAnswered
+          ? `
+        <div class="quiz-feedback ${isCorrect ? 'is-correct' : 'is-wrong'}">
+          <strong>${isCorrect ? 'Spot on!' : `It's “${escapeHtml(idiom.expression)}”`}</strong>
+          <div style="margin-top:0.35rem;">${renderPhraseLines(idiom.hook)}</div>
+          ${idiom.example ? `<p class="idiom-example-sentence" style="margin-top:0.55rem;">“${renderExampleSentence(idiom.example)}”</p>` : ''}
+          ${
+            idiom.frenchEquiv
+              ? `<div class="idiom-fr-row" style="margin-top:0.45rem;"><span class="idiom-fr-badge">FR</span><span>${escapeHtml(idiom.frenchEquiv)}</span></div>`
+              : ''
+          }
+          <div style="margin-top:0.75rem;">${renderIdiomVisual(idiom, { eager: true })}</div>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.6rem; margin-top:0.85rem;">
+            <button type="button" class="btn btn-ghost btn-sm" data-action="detail-toggle-mastered" data-id="${escapeHtml(idiom.id)}">
+              ${getCardProgress(idiom.id).mastered ? '✓ Marked Mastered' : 'Mark Idiom Mastered'}
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-idiom-quiz-next">
+              ${qState.index + 1 < qState.questions.length ? 'Next Idiom →' : 'See Results →'}
+            </button>
+          </div>
+        </div>
+      `
+          : ''
+      }
+    </div>
+  `;
+
+  if (isMeaningMode && !isAnswered) {
+    setTimeout(() => {
+      speakWord(toIdiomSpeechItem(idiom), {
+        rate: 0.94,
+        accent: state.accent,
+        voiceSettings: state.voiceSettings,
+        onError: (msg) => showToast(`Gemini voice fallback: ${msg}`),
+      });
+    }, 180);
+  }
+}
+
 function renderQuizView() {
+  if (state.appMode === 'idioms') {
+    renderIdiomQuizView();
+    return;
+  }
   if (state.appMode === 'lone') {
     renderLoneQuizView();
     return;
@@ -2538,6 +3179,7 @@ function syncLoneSortControls() {
 
 function syncAppModeUI({ focusTab = false } = {}) {
   const isLone = state.appMode === 'lone';
+  const isIdioms = state.appMode === 'idioms';
   const tabs = Array.from(document.querySelectorAll('#app-version-tablist [role="tab"]'));
   let selectedTab = null;
 
@@ -2554,6 +3196,20 @@ function syncAppModeUI({ focusTab = false } = {}) {
     panel.setAttribute('aria-labelledby', selectedTab.id);
   }
 
+  // Hide word-only category filter chips when browsing Idioms, and reset stale word-only filters
+  const wordOnlyFilters = new Set(['spelling', 'pronunciation', 'homophone', 'rule-breaker', 'faux-ami']);
+  if (isIdioms && wordOnlyFilters.has(state.filter)) {
+    state.filter = 'all';
+    document.querySelectorAll('#filter-chips .chip').forEach((c) => {
+      const active = c.dataset.filter === 'all';
+      c.classList.toggle('is-active', active);
+      c.setAttribute('aria-pressed', String(active));
+    });
+  }
+  document.querySelectorAll('#filter-chips [data-word-only-filter]').forEach((chip) => {
+    chip.hidden = isIdioms;
+  });
+
   const heroTitle = document.getElementById('hero-title');
   const heroLead = document.getElementById('hero-lead');
   const masteryLabel = document.getElementById('mastery-label');
@@ -2561,17 +3217,21 @@ function syncAppModeUI({ focusTab = false } = {}) {
   const grid = document.getElementById('cards-grid');
 
   if (heroTitle) {
-    heroTitle.textContent = isLone
-      ? 'One word, one unforgettable picture.'
-      : 'See the trick, hear the difference.';
+    heroTitle.textContent = isIdioms
+      ? 'Say it like a local, not word-for-word.'
+      : isLone
+        ? 'One word, one unforgettable picture.'
+        : 'See the trick, hear the difference.';
   }
   if (heroLead) {
-    heroLead.innerHTML = isLone
-      ? 'Study one tricky English word at a time — its own cropped visual cue, pronunciation, and French clue.'
-      : 'Hand-crafted visual cues and spoken contrasts for English spellings, pronunciations, and French <em>faux amis</em>.';
+    heroLead.innerHTML = isIdioms
+      ? 'Everyday English idioms — see the literal picture, learn what people really mean, and match the French cousin.'
+      : isLone
+        ? 'Study one tricky English word at a time — its own cropped visual cue, pronunciation, and French clue.'
+        : 'Hand-crafted visual cues and spoken contrasts for English spellings, pronunciations, and French <em>faux amis</em>.';
   }
   if (masteryLabel) {
-    masteryLabel.textContent = isLone ? 'Mastered words' : 'Mastered combos';
+    masteryLabel.textContent = isIdioms ? 'Mastered idioms' : isLone ? 'Mastered words' : 'Mastered combos';
   }
   if (sortGroup) {
     sortGroup.hidden = !isLone;
@@ -2581,16 +3241,17 @@ function syncAppModeUI({ focusTab = false } = {}) {
   }
 
   syncLoneSortControls();
-  if (focusTab && selectedTab) {
-    selectedTab.focus();
+  if (selectedTab) {
+    selectedTab.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    if (focusTab) selectedTab.focus();
   }
 }
 
-const modeScrollY = { lone: 0, pairs: 0 };
+const modeScrollY = { lone: 0, pairs: 0, idioms: 0 };
 
 function switchAppMode(mode, { focusTab = false, preserveScroll = false, focusQuickSwitch = false } = {}) {
   const prev = state.appMode;
-  const next = mode === 'lone' ? 'lone' : 'pairs';
+  const next = mode === 'pairs' || mode === 'idioms' ? mode : 'lone';
   const changed = prev !== next;
   if (changed && state.view === 'explore') {
     modeScrollY[prev] = window.scrollY || 0;
@@ -2607,7 +3268,7 @@ function switchAppMode(mode, { focusTab = false, preserveScroll = false, focusQu
     if (changed && preserveScroll) {
       const targetY = modeScrollY[next] || 0;
       window.scrollTo({ top: targetY, behavior: 'auto' });
-      showToast(next === 'pairs' ? 'Switched to Combos' : 'Switched to Examples');
+      showToast(`Switched to ${getAppModeLabel(next)}`);
     } else if (changed) {
       modeScrollY[next] = 0;
     }
@@ -2721,20 +3382,27 @@ document.addEventListener('click', (e) => {
   if (actionEl) {
     const { action, id, loneId } = actionEl.dataset;
     if (action === 'quick-switch-mode') {
-      const nextMode = state.appMode === 'lone' ? 'pairs' : 'lone';
+      const nextMode = getNextAppMode(state.appMode);
       switchAppMode(nextMode, { preserveScroll: true, focusQuickSwitch: e.detail === 0 });
       return;
     }
     const all = getAllCards();
+    const allIdioms = getAllIdioms();
     const card = all.find((c) => c.id === id);
+    const idiom = allIdioms.find((item) => item.id === id);
 
     if (action === 'open-detail' && card) {
       openDetailModal(card.id);
     } else if (action === 'open-lone-detail' && loneId) {
       openLoneDetailModal(loneId);
+    } else if (action === 'open-idiom-detail' && idiom) {
+      openIdiomDetailModal(idiom.id);
     } else if (action === 'lone-detail-nav' && loneId) {
       stopSpeaking();
       openLoneDetailModal(loneId);
+    } else if (action === 'idiom-detail-nav' && id) {
+      stopSpeaking();
+      openIdiomDetailModal(id);
     } else if (action === 'compare-audio' && card) {
       playCompareForCard(card);
     } else if (action === 'speak-single') {
@@ -2750,8 +3418,13 @@ document.addEventListener('click', (e) => {
         updateSpeakingVisuals();
         return;
       }
-      const ownerCard = all.find((c) => c.id === cid);
-      const speechItem = ownerCard && sideKey ? toSpeechItem(ownerCard, sideKey) : { word };
+      const ownerIdiom = sideKey === 'idiom' ? allIdioms.find((item) => item.id === cid) : null;
+      const ownerCard = ownerIdiom ? null : all.find((c) => c.id === cid);
+      const speechItem = ownerIdiom
+        ? toIdiomSpeechItem(ownerIdiom)
+        : ownerCard && sideKey
+          ? toSpeechItem(ownerCard, sideKey)
+          : { word };
       state.speakingCardId = cid;
       state.speakingSide = sideKey;
       updateSpeakingVisuals();
@@ -2788,21 +3461,105 @@ document.addEventListener('click', (e) => {
         openDetailModal(id);
       } else if (detailDialog.open && state.activeDetailLoneId === id) {
         openLoneDetailModal(id);
+      } else if (detailDialog.open && state.activeDetailIdiomId === id) {
+        openIdiomDetailModal(id);
       }
       if (state.view === 'quiz') {
         if (state.appMode === 'pairs' && state.quiz.phase === 'active') renderQuizView();
         else if (state.appMode === 'lone' && state.loneQuiz.phase === 'active') renderQuizView();
+        else if (state.appMode === 'idioms' && state.idiomQuiz.phase === 'active') renderQuizView();
       }
-    } else if (action === 'share-single-card' && card) {
-      const url = buildShareUrl([card]);
-      copyToClipboard(url, `Copied direct link for "${card.title}" — send it to Kalli!`);
-    } else if (action === 'edit-card' && card) {
+    } else if (action === 'share-single-card' && (card || idiom)) {
+      const target = card || idiom;
+      const url = buildShareUrl([target]);
+      copyToClipboard(url, `Copied direct link for "${target.title || target.expression}" — send it to Kalli!`);
+    } else if (action === 'edit-card' && (card || idiom)) {
+      const target = card || idiom;
       closeDialogSmoothly(detailDialog);
-      openStudioModal(card, card.isStarter);
+      openStudioModal(target, target.isStarter);
     } else if (action === 'detail-nav' && id) {
       stopSpeaking();
       openDetailModal(id);
     }
+    return;
+  }
+
+  // Idioms Quiz interactions (Idioms tab)
+  const idiomQuizModeBtn = e.target.closest('[data-idiom-quiz-mode]');
+  if (idiomQuizModeBtn) {
+    state.idiomQuiz.mode = idiomQuizModeBtn.dataset.idiomQuizMode;
+    renderQuizView();
+    return;
+  }
+
+  if (e.target.id === 'btn-start-idiom-quiz' || e.target.id === 'btn-idiom-quiz-again') {
+    const poolSel = document.getElementById('idiom-quiz-pool-select');
+    if (poolSel) state.idiomQuiz.poolFilter = poolSel.value;
+    state.idiomQuiz.questions = buildIdiomQuizQuestions();
+    state.idiomQuiz.index = 0;
+    state.idiomQuiz.score = 0;
+    state.idiomQuiz.answered = null;
+    state.idiomQuiz.showHint = false;
+    state.idiomQuiz.missed = [];
+    state.idiomQuiz.phase = 'active';
+    renderQuizView();
+    return;
+  }
+
+  if (e.target.id === 'btn-idiom-quiz-setup' || e.target.id === 'btn-idiom-quiz-exit') {
+    stopSpeaking();
+    state.idiomQuiz.phase = 'setup';
+    state.idiomQuiz.answered = null;
+    state.idiomQuiz.showHint = false;
+    renderQuizView();
+    return;
+  }
+
+  if (e.target.id === 'btn-idiom-quiz-play' || e.target.id === 'btn-idiom-quiz-play-slow') {
+    const q = state.idiomQuiz.questions[state.idiomQuiz.index];
+    if (q) {
+      speakWord(toIdiomSpeechItem(q.idiom), {
+        rate: parseFloat(e.target.dataset.rate || '0.94'),
+        accent: state.accent,
+        voiceSettings: state.voiceSettings,
+        onError: (msg) => showToast(`Gemini voice fallback: ${msg}`),
+      });
+    }
+    return;
+  }
+
+  if (e.target.id === 'btn-idiom-quiz-hint') {
+    state.idiomQuiz.showHint = true;
+    renderQuizView();
+    return;
+  }
+
+  const idiomChoiceBtn = e.target.closest('[data-idiom-quiz-choice]');
+  if (idiomChoiceBtn && state.idiomQuiz.answered === null) {
+    const pick = idiomChoiceBtn.dataset.idiomQuizChoice;
+    const q = state.idiomQuiz.questions[state.idiomQuiz.index];
+    if (q) {
+      state.idiomQuiz.answered = pick;
+      if (pick === q.idiom.id) {
+        state.idiomQuiz.score += 1;
+      } else {
+        state.idiomQuiz.missed.push(q.idiom);
+      }
+      renderQuizView();
+    }
+    return;
+  }
+
+  if (e.target.id === 'btn-idiom-quiz-next') {
+    stopSpeaking();
+    if (state.idiomQuiz.index + 1 < state.idiomQuiz.questions.length) {
+      state.idiomQuiz.index += 1;
+      state.idiomQuiz.answered = null;
+      state.idiomQuiz.showHint = false;
+    } else {
+      state.idiomQuiz.phase = 'summary';
+    }
+    renderQuizView();
     return;
   }
 
@@ -3040,7 +3797,16 @@ document.addEventListener('keydown', (e) => {
 
   if (detailDialog.open && !typing) {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-      if (state.activeDetailLoneId) {
+      if (state.activeDetailIdiomId) {
+        const visible = getFilteredIdioms();
+        const idx = visible.findIndex((item) => item.id === state.activeDetailIdiomId);
+        const nextIdx = e.key === 'ArrowRight' ? idx + 1 : idx - 1;
+        if (nextIdx >= 0 && nextIdx < visible.length) {
+          e.preventDefault();
+          stopSpeaking();
+          openIdiomDetailModal(visible[nextIdx].id);
+        }
+      } else if (state.activeDetailLoneId) {
         const visible = getFilteredLoneEntries();
         const idx = visible.findIndex((entry) => entry.loneId === state.activeDetailLoneId);
         const nextIdx = e.key === 'ArrowRight' ? idx + 1 : idx - 1;
@@ -3082,6 +3848,7 @@ enhanceModalDialog(detailDialog, () => {
   stopSpeaking();
   state.activeDetailId = null;
   state.activeDetailLoneId = null;
+  state.activeDetailIdiomId = null;
 });
 enhanceModalDialog(studioDialog, () => {
   state.editingCard = null;

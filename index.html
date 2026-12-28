@@ -149,6 +149,28 @@
               <span class="version-tab-sub">Side-by-side contrasts</span>
             </span>
           </button>
+
+          <button
+            type="button"
+            role="tab"
+            id="tab-idioms"
+            class="version-tab"
+            data-app-mode="idioms"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            <svg class="version-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <path d="M21 12a8.5 8.5 0 0 1-12.5 7.5L3 21l1.5-5.2A8.5 8.5 0 1 1 21 12z" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M8.5 11.5h7M8.5 14.5h4.5" stroke-linecap="round" />
+            </svg>
+            <span class="version-tab-copy">
+              <span class="version-tab-title">
+                <span>Idioms</span>
+                <span class="version-tab-count" id="tab-count-idioms">5</span>
+              </span>
+              <span class="version-tab-sub">Everyday expressions</span>
+            </span>
+          </button>
         </div>
       </div>
 
@@ -208,11 +230,11 @@
 
             <div class="filter-strip" id="filter-chips" role="group" aria-label="Filter deck by category">
               <button type="button" class="chip is-active" data-filter="all" aria-pressed="true">All <span class="chip-n" data-count="all"></span></button>
-              <button type="button" class="chip" data-filter="spelling" aria-pressed="false">Spelling <span class="chip-n" data-count="spelling"></span></button>
-              <button type="button" class="chip" data-filter="pronunciation" aria-pressed="false">Pronunciation <span class="chip-n" data-count="pronunciation"></span></button>
-              <button type="button" class="chip" data-filter="homophone" aria-pressed="false">Homophones <span class="chip-n" data-count="homophone"></span></button>
-              <button type="button" class="chip" data-filter="rule-breaker" aria-pressed="false">Rule-Breakers <span class="chip-n" data-count="rule-breaker"></span></button>
-              <button type="button" class="chip" data-filter="faux-ami" aria-pressed="false">Faux Amis <span class="chip-n" data-count="faux-ami"></span></button>
+              <button type="button" class="chip" data-filter="spelling" data-word-only-filter="true" aria-pressed="false">Spelling <span class="chip-n" data-count="spelling"></span></button>
+              <button type="button" class="chip" data-filter="pronunciation" data-word-only-filter="true" aria-pressed="false">Pronunciation <span class="chip-n" data-count="pronunciation"></span></button>
+              <button type="button" class="chip" data-filter="homophone" data-word-only-filter="true" aria-pressed="false">Homophones <span class="chip-n" data-count="homophone"></span></button>
+              <button type="button" class="chip" data-filter="rule-breaker" data-word-only-filter="true" aria-pressed="false">Rule-Breakers <span class="chip-n" data-count="rule-breaker"></span></button>
+              <button type="button" class="chip" data-filter="faux-ami" data-word-only-filter="true" aria-pressed="false">Faux Amis <span class="chip-n" data-count="faux-ami"></span></button>
               <button type="button" class="chip" data-filter="starred" aria-pressed="false">★ Starred <span class="chip-n" data-count="starred"></span></button>
               <button type="button" class="chip" data-filter="unmastered" aria-pressed="false">To Practice <span class="chip-n" data-count="unmastered"></span></button>
               <button type="button" class="chip" data-filter="custom" aria-pressed="false">My Cards <span class="chip-n" data-count="custom"></span></button>
@@ -340,6 +362,7 @@
             <option value="homophone">Homophones</option>
             <option value="rule-breaker">Rule-Breakers</option>
             <option value="faux-ami">Faux Amis</option>
+            <option value="idiom">Idiom</option>
           </select>
         </div>
 

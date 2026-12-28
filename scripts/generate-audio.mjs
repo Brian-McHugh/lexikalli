@@ -23,6 +23,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { STARTER_CARDS } from '../src/data/starterCards.js';
+import { STARTER_IDIOMS } from '../src/data/starterIdioms.js';
 import { buildStylePrompt } from '../src/utils/speech.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -562,7 +563,7 @@ function capitalizeWord(word) {
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
 
-export function buildJobPlan(cards = STARTER_CARDS) {
+export function buildJobPlan(cards = STARTER_CARDS, idioms = STARTER_IDIOMS) {
   const speeds = includeSlow ? [false, true] : [false];
   const jobs = [];
   const wordCounts = new Map();
@@ -601,6 +602,37 @@ export function buildJobPlan(cards = STARTER_CARDS) {
           groupKey,
         });
       }
+    }
+
+    for (const idiom of idioms) {
+      if (!idiom?.expression) continue;
+      const side = {
+        word: idiom.expression,
+        geminiSpeechText: idiom.geminiSpeechText || '',
+        speechCue: idiom.speechCue || '',
+        phonetic: idiom.phonetic || '',
+        ipa: '',
+        partOfSpeech: 'idiom',
+        speechVersion: idiom.speechVersion || 1,
+      };
+      const clipKey = `${idiom.id}:idiom:${speedKey}:${accent}`;
+      const clipVersion = side.speechVersion;
+      const versionSuffix = clipVersion > 1 ? `-v${clipVersion}` : '';
+      const filename = `${idiom.id}-idiom-${speedKey}-${accent.toLowerCase()}${versionSuffix}.wav`;
+      const spokenText = side.geminiSpeechText || side.word;
+      const groupKey = `${idiom.id}|${speedKey}|idiom|v${clipVersion}`;
+      jobs.push({
+        card: idiom,
+        sideKey: 'idiom',
+        side,
+        slow,
+        speedKey,
+        clipKey,
+        clipVersion,
+        filename,
+        spokenText,
+        groupKey,
+      });
     }
   }
 
