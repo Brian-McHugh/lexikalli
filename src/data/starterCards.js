@@ -1,5 +1,5 @@
 /**
- * Curated starter deck for LexiKalli — 32 visual spelling, pronunciation,
+ * Curated starter deck for LexiKalli — 33 visual spelling, pronunciation,
  * homophone, English rule-breaker, and faux-ami cards tailored for a French visual learner.
  *
  * Syntax inside `annotated`:
@@ -421,6 +421,55 @@ export const STARTER_CARDS = [
       sentence: 'Which word breaks the "ch" rule and rhymes with "fire"?',
       answer: 'left',
       hint: 'Candlelit singing group = KWY-ər.',
+    },
+  },
+  {
+    id: 'colonel-kernel',
+    category: 'rule-breaker',
+    illustration: 'colonel-kernel',
+    photo: './images/cards/colonel-kernel.webp',
+    isStarter: true,
+    title: 'colonel vs. kernel',
+    tagline: 'Zero "r" in the spelling, yet "colonel" sounds 100% like popcorn "kernel"!',
+    visualRule: 'colonel → secretly swaps "l" for "r" (KUR-nəl)\nkernel → exact same sound, spelled honestly',
+    frenchTrap:
+      'English stole the French spelling ("colonel") AND the older Italian pronunciation ("coronello") at the same time — mash them together and you get "KUR-nəl", sounding 100% identical to a popcorn kernel!',
+    left: {
+      word: 'colonel',
+      annotated: 'co[l]onel',
+      phonetic: 'KUR-nəl',
+      ipa: '/ˈkɜːr.nəl/',
+      photoCaption: 'Hidden "R" → KUR-nəl!',
+      speechCue: 'military rank pronounced KUR-nəl (/ˈkɜːr.nəl/), completely identical in sound to kernel',
+      syllables: [
+        { text: 'KUR', stress: true },
+        { text: 'nəl', stress: false },
+      ],
+      partOfSpeech: 'noun',
+      frenchEquiv: 'colonel',
+      hook: 'Army officer eating popcorn — zero "r" in the spelling\nPronounced 100% like "kernel" (KUR-nəl)',
+      example: 'The retired [colonel] told stories from the 1960s.',
+    },
+    right: {
+      word: 'kernel',
+      annotated: 'k[er]nel',
+      phonetic: 'KUR-nəl',
+      ipa: '/ˈkɜːr.nəl/',
+      photoCaption: 'Spelled as it sounds',
+      speechCue: 'noun meaning seed or popcorn kernel, pronounced KUR-nəl (/ˈkɜːr.nəl/)',
+      syllables: [
+        { text: 'KUR', stress: true },
+        { text: 'nəl', stress: false },
+      ],
+      partOfSpeech: 'noun',
+      frenchEquiv: 'grain (de maïs) · noyau',
+      hook: 'The honest twin — spelled just as it sounds\nA popcorn kernel (KUR-nəl)',
+      example: 'A few unpopped popcorn [kernel]s stayed at the bottom.',
+    },
+    quiz: {
+      sentence: 'How is the military rank "colonel" pronounced in English?',
+      answer: 'right',
+      hint: 'It breaks the spelling rule and sounds identical to a popcorn kernel (KUR-nəl)!',
     },
   },
   {
