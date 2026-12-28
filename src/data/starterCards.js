@@ -502,8 +502,8 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'noun',
       frenchEquiv: 'colonel',
-      hook: 'Army officer eating popcorn — zero "r" in the spelling\nFrench says "co-lo-nel", English says "KUR-nəl" (like kernel)',
-      example: 'The retired [colonel] told stories from the 1960s.',
+      hook: 'Uniformed officer with gold shoulders — zero "r" in the spelling\nFrench says "co-lo-nel", English says "KUR-nəl" (like popcorn kernel)',
+      example: 'The [colonel] in that period drama stole every scene.',
     },
     right: {
       word: 'kernel',
@@ -658,7 +658,7 @@ export const STARTER_CARDS = [
       partOfSpeech: 'verb',
       frenchEquiv: 'influencer · toucher',
       hook: 'Hand tipping the first domino — ==A== for ==A==ction (verb)\nMeans "influencer" (not just French "affecter")',
-      example: 'Lack of sleep can really [affect] your memory.',
+      example: 'Too much late-night espresso can really [affect] your sleep.',
     },
     right: {
       word: 'effect',
@@ -674,7 +674,7 @@ export const STARTER_CARDS = [
       partOfSpeech: 'noun',
       frenchEquiv: 'effet · résultat',
       hook: 'Fallen dominoes — ==E== for ==E==nd result (noun)\nMatches French "==e==ffet" — both start with ==E==',
-      example: 'Color coding had an immediate [effect] on her recall.',
+      example: 'A sunny afternoon walk has an instant [effect] on my mood.',
     },
     quiz: {
       sentence: 'Warm lighting has a calming ___ on the whole room.',
@@ -944,7 +944,7 @@ export const STARTER_CARDS = [
       partOfSpeech: 'adverb',
       frenchEquiv: 'actuellement · en ce moment',
       hook: 'Flowing river ==current== moving right now\nMatches French "actuellement"',
-      example: 'She is [currently] designing a new visual dictionary.',
+      example: 'I\'m [currently] planning a weekend trip to Lisbon with friends.',
     },
     quiz: {
       sentence: 'I am ___ learning how to remember tricky English spellings ("actuellement").',
@@ -983,7 +983,7 @@ export const STARTER_CARDS = [
       partOfSpeech: 'adjective',
       frenchEquiv: 'raisonnable · sensé',
       hook: 'Practical boots & umbrella — common ==sense==\nMatches French "raisonnable"',
-      example: 'Bringing an umbrella in April is a very [sensible] choice.',
+      example: 'Wearing sneakers for a full day of city walking is the [sensible] choice.',
     },
     right: {
       word: 'sensitive',
@@ -1000,7 +1000,7 @@ export const STARTER_CARDS = [
       partOfSpeech: 'adjective',
       frenchEquiv: 'sensible · délicat',
       hook: 'Delicate rose petal with morning dew\nFeels emotions or light deeply (FR "sensible")',
-      example: 'My eyes are [sensitive] to bright afternoon glare.',
+      example: 'My skin is super [sensitive] to new skincare products.',
     },
     quiz: {
       sentence: 'Packing a spare charger before a long flight is really ___ ("raisonnable").',
@@ -1040,7 +1040,7 @@ export const STARTER_CARDS = [
       partOfSpeech: 'adjective',
       frenchEquiv: 'personnel · privé',
       hook: 'A personal diary is private and only for you\n3 beats: PUR-sə-nəl',
-      example: 'She keeps a locked notebook for her [personal] thoughts.',
+      example: 'I try not to check work emails on my [personal] phone after seven.',
     },
     right: {
       word: 'personable',
@@ -1112,7 +1112,7 @@ export const STARTER_CARDS = [
       partOfSpeech: 'verb',
       frenchEquiv: 'aider · prêter main-forte',
       hook: 'Helping hand on the stairs — an a==ss==i==st==ant lends ==s==upport\nAlways means "aider", never "assister à"',
-      example: 'Could you [assist] my grandfather up the stairs, please?',
+      example: 'The flight attendant offered to [assist] her with her heavy carry-on.',
     },
     quiz: {
       sentence: 'Will you ___ the team meeting on Monday morning?',
@@ -1357,7 +1357,7 @@ export const STARTER_CARDS = [
       partOfSpeech: 'noun',
       frenchEquiv: 'métal',
       hook: 'Hard s==t==eel gears and ==t==ools\nMatches French "mé==t==al" — both use ==T==',
-      example: 'These heavy gears are machined from solid [metal].',
+      example: 'Her sleek [metal] water bottle keeps iced matcha cold all day.',
     },
     right: {
       word: 'medal',
@@ -1388,15 +1388,15 @@ export const STARTER_CARDS = [
     photo: './images/cards/complement-compliment.webp',
     isStarter: true,
     title: 'complement vs. compliment',
-    tagline: 'French matches the spelling 100%: "complément" (E) vs. "compliment" (I)!',
-    visualRule: 'compl==e==ment → French "compl==é==ment" (compl==e==tes a pair)\ncompl==i==ment → French "compl==i==ment" ("==I== love your style")',
+    tagline: 'French matches 100%: "complément" (E = complEte) vs. "compliment" (I = "I love your top!")',
+    visualRule: 'compl==e==ment → French "compl==é==ment" (compl==e==tes a pair)\ncompl==i==ment → ==I== give kind words ("==I== love your top!")',
     commonMistake: {
-      wrong: '"That scarf really compliments your coat"',
-      right: '"That scarf complements your coat" (FR complément = E)',
+      wrong: '"Those gold hoops really compliment your top"',
+      right: '"Those gold hoops complement your top" (FR complément = E)',
     },
-    comboExample: 'His sweet [compliment] was the perfect [complement] to the evening.',
+    comboExample: '"I love your top!" was the sweetest [compliment] — and those gold hoops really [complement] it.',
     frenchTrap:
-      'Huge French shortcut: the spellings match French letter-for-letter! French "complément" has E (to complEte a pair), and French "compliment" has I ("I admire your style!"). In English both sound nearly identical, so trust your French spelling!',
+      'Huge French shortcut: the spellings match French letter-for-letter! French "complément" has E (to complEte a pair), and French "compliment" has I ("I give kind words — I love your top!"). In English both sound nearly identical, so trust your French spelling!',
     left: {
       word: 'complement',
       annotated: 'compl[e]ment',
@@ -1412,14 +1412,14 @@ export const STARTER_CARDS = [
       partOfSpeech: 'verb · noun',
       frenchEquiv: 'compléter · complément',
       hook: 'Two puzzle pieces locking together — ==E== for compl==e==te\nMatches French "compl==é==ment" (both use ==E==)',
-      example: 'Her bright scarf really [complements] that navy jacket.',
+      example: 'Those gold hoops really [complement] your linen top.',
     },
     right: {
       word: 'compliment',
       annotated: 'compl[i]ment',
       phonetic: 'KOM-plə-mənt',
       ipa: '/ˈkɑːm.plə.mənt/',
-      photoCaption: 'I = compliment ("I love it")',
+      photoCaption: 'I = "I love your top!"',
       speechCue: 'noun or verb meaning warm praise, pronounced KOM-plə-mənt (/ˈkɑːm.plə.mənt/)',
       syllables: [
         { text: 'KOM', stress: true },
@@ -1428,8 +1428,8 @@ export const STARTER_CARDS = [
       ],
       partOfSpeech: 'noun · verb',
       frenchEquiv: 'compliment · féliciter',
-      hook: 'Giving flowers and warm praise — "==I== love your style"\nMatches French "compl==i==ment" (both use ==I==)',
-      example: 'Thank you — that was the sweetest [compliment] all week!',
+      hook: '==I== give kind words — "==I== love your top!"\nMatches French "compl==i==ment" (both use ==I==)',
+      example: 'A friend gave me the sweetest [compliment] at brunch: "I love your top!"',
     },
     quiz: {
       sentence: 'That crisp white wine is the perfect ___ to goat cheese.',
@@ -1689,7 +1689,7 @@ export const STARTER_CARDS = [
       partOfSpeech: 'verb · noun',
       frenchEquiv: 'gaspiller · déchets',
       hook: 'Crumpled paper tossed in a wast==e==basket\nFinal ==E== for ==E==mpty bin',
-      example: 'Don\'t [waste] good paper when you can reuse the back.',
+      example: 'Don\'t [waste] a sunny Sunday scrolling in bed.',
     },
     quiz: {
       sentence: 'The tailor measured the belt snugly around his ___.',
@@ -1728,7 +1728,7 @@ export const STARTER_CARDS = [
       partOfSpeech: 'noun (uncountable)',
       frenchEquiv: 'un conseil · des conseils',
       hook: 'A piece of advICE is like a piece of ICE — just a thing\nSame spelling, same hissing /s/ ending',
-      example: 'My grandmother gave me some great [advice] before my interview.',
+      example: 'My best friend gave me great [advice] before my job interview.',
     },
     right: {
       word: 'advise',
@@ -1899,7 +1899,7 @@ export const STARTER_CARDS = [
       partOfSpeech: 'noun (thing)',
       frenchEquiv: 'disque vinyle · record',
       hook: 'Black vinyl spinning on a wooden turntable\nNoun hits beat 1: ==REK==-ərd',
-      example: 'He put an old jazz [record] on the turntable.',
+      example: 'She found a vintage soul [record] at the Sunday flea market.',
     },
     right: {
       word: 'record',
@@ -2129,7 +2129,7 @@ export const STARTER_CARDS = [
       partOfSpeech: 'verb',
       frenchEquiv: 'penser · réfléchir',
       hook: 'Chin resting in hand, deep in thought\nPeek tongue tip gently between teeth for ==th==ink (/θ/)',
-      example: 'Pause a second and [think] before you answer.',
+      example: 'I [think] we should grab drinks on that rooftop tonight.',
     },
     right: {
       word: 'sink',
@@ -2142,7 +2142,7 @@ export const STARTER_CARDS = [
       partOfSpeech: 'verb · noun',
       frenchEquiv: 'couler · évier',
       hook: 'Wooden sailboat tilting down into turquoise water\nHissing ==S== keeps the tongue tucked behind teeth',
-      example: 'A paper boat will quickly [sink] in choppy water.',
+      example: 'Don\'t let your phone [sink] to the bottom of the pool!',
     },
     quiz: {
       sentence: 'Which word puts the tip of your tongue gently between your teeth?',
