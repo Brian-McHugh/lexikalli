@@ -61,11 +61,10 @@ function getIdiomThemeMeta(themeId) {
 }
 
 const state = {
-  appMode: loadAppMode(), // 'lone' | 'pairs'
-  quizDeck: loadAppMode(), // 'lone' | 'pairs' | 'idioms'
+  appMode: loadAppMode(), // 'lone' | 'pairs' | 'idioms'
   loneSort: loadLoneSort(), // 'az' | 'shuffle' | 'deck'
   loneShuffleIds: [],
-  view: 'explore', // 'explore' | 'idioms' | 'quiz'
+  view: 'explore', // 'explore' | 'quiz'
   filter: 'all',
   search: '',
   customCards: loadCustomCards(),
@@ -511,8 +510,8 @@ function updateCountsAndProgress() {
   const allPairs = getAllComboCards();
   const allLone = getAllLoneEntries();
   const allIdioms = getAllIdioms();
-  const isIdioms = state.view === 'idioms' || (state.view === 'quiz' && state.quizDeck === 'idioms');
-  const isLone = !isIdioms && (state.view === 'quiz' ? state.quizDeck === 'lone' : state.appMode === 'lone');
+  const isIdioms = state.appMode === 'idioms';
+  const isLone = state.appMode === 'lone';
 
   const pairsBadge = document.getElementById('tab-count-pairs');
   const loneBadge = document.getElementById('tab-count-lone');
@@ -981,11 +980,13 @@ function jumpToAlphaLetter(letter, { instant = false, clientY = null, focusTarge
 }
 
 function getNextAppMode(mode) {
-  return mode === 'lone' ? 'pairs' : 'lone';
+  if (mode === 'lone') return 'pairs';
+  if (mode === 'pairs') return 'idioms';
+  return 'lone';
 }
 
 function getAppModeLabel(mode) {
-  if (mode === 'pairs') return 'Combos';
+  if (mode === 'pairs') return 'Word Combos';
   if (mode === 'idioms') return 'Idioms';
   return 'Gotchas';
 }
@@ -1171,7 +1172,7 @@ function renderExploreGrid() {
   const grid = document.getElementById('cards-grid');
   const empty = document.getElementById('empty-state');
 
-  if (state.view === 'idioms') {
+  if (state.appMode === 'idioms') {
     syncAlphaIndexNav([]);
     const idioms = getFilteredIdioms();
     if (!idioms.length) {
@@ -1589,7 +1590,7 @@ function openLoneDetailModal(loneId) {
           hasPair
             ? `
           <button type="button" class="btn btn-secondary btn-sm" data-action="open-detail" data-id="${escapeHtml(card.id)}">
-            Compare Combo: ${escapeHtml(card.title)} →
+            Compare Word Combo: ${escapeHtml(card.title)} →
           </button>
         `
             : ''
@@ -1923,7 +1924,7 @@ function openStudioModal(cardToEdit = null, duplicateMode = false) {
     titleEl.textContent = 'Add a New Card';
     saveBtn.textContent = 'Save Card';
     document.getElementById('field-id').value = '';
-    document.getElementById('field-category').value = state.view === 'idioms' ? 'idiom' : '';
+    document.getElementById('field-category').value = state.appMode === 'idioms' ? 'idiom' : '';
     delBtn.hidden = true;
   }
 
@@ -1966,8 +1967,16 @@ studioForm.addEventListener('submit', (e) => {
   state.editingCard = null;
   const ok = saveCustomCards(state.customCards);
   closeDialogSmoothly(studioDialog);
-  if (card.category === 'idiom' && state.view !== 'idioms') {
-    switchView('idioms');
+  if (card.category === 'idiom') {
+    if (state.view !== 'explore') {
+      state.appMode = 'idioms';
+      saveAppMode('idioms');
+      switchView('explore');
+    } else if (state.appMode !== 'idioms') {
+      switchAppMode('idioms');
+    } else {
+      renderExploreGrid();
+    }
   } else {
     renderExploreGrid();
   }
@@ -2568,7 +2577,7 @@ function renderIdiomQuizView() {
         <div class="quiz-summary-actions">
           <button type="button" class="btn btn-primary" id="btn-idiom-quiz-again">Practice Again</button>
           <button type="button" class="btn btn-secondary" id="btn-idiom-quiz-setup">Change Mode</button>
-          <button type="button" class="btn btn-ghost" data-view="idioms">Back to Idioms</button>
+          <button type="button" class="btn btn-ghost" data-view="explore">Back to Idioms</button>
         </div>
       </div>
     `;
@@ -2692,11 +2701,11 @@ function renderIdiomQuizView() {
 }
 
 function renderQuizView() {
-  if (state.quizDeck === 'idioms') {
+  if (state.appMode === 'idioms') {
     renderIdiomQuizView();
     return;
   }
-  if (state.quizDeck === 'lone') {
+  if (state.appMode === 'lone') {
     renderLoneQuizView();
     return;
   }
@@ -2721,12 +2730,12 @@ function renderQuizView() {
     container.innerHTML = `
       <div class="quiz-setup-card">
         <h1 class="quiz-title">Quick Visual &amp; Ear Practice</h1>
-        <p class="quiz-lead">Train your eye on spelling traps and your ear on tricky pronunciation combos — up to 8 cards per round.</p>
+        <p class="quiz-lead">Train your eye on spelling traps and your ear on tricky pronunciation word combos — up to 8 cards per round.</p>
 
         <div class="quiz-mode-grid" role="group" aria-label="Practice style">
           <button type="button" class="quiz-mode-card ${qState.mode === 'mixed' ? 'is-selected' : ''}" data-quiz-mode="mixed">
             <strong>Visual + Ear Mix</strong>
-            <span>Sentences for spellings &amp; audio checks for pronunciation combos.</span>
+            <span>Sentences for spellings &amp; audio checks for pronunciation word combos.</span>
           </button>
           <button type="button" class="quiz-mode-card ${qState.mode === 'context' ? 'is-selected' : ''}" data-quiz-mode="context">
             <strong>Visual Context Only</strong>
@@ -2734,14 +2743,14 @@ function renderQuizView() {
           </button>
           <button type="button" class="quiz-mode-card ${qState.mode === 'audio' ? 'is-selected' : ''}" data-quiz-mode="audio" ${isSpeechSupported(state.voiceSettings) ? '' : 'disabled'}>
             <strong>Which Did You Hear?</strong>
-            <span>Listen to one spoken word from a sound-alike combo and pick which twin you heard.</span>
+            <span>Listen to one spoken word from a sound-alike word combo and pick which twin you heard.</span>
           </button>
         </div>
 
         <div class="field" style="margin-bottom:1.25rem;">
           <label for="quiz-pool-select">Cards to include</label>
           <select id="quiz-pool-select">
-            <option value="all" ${qState.poolFilter === 'all' ? 'selected' : ''}>${isAudio ? `All sound-contrast combos (${allCount})` : `All combo cards (${allCount})`}</option>
+            <option value="all" ${qState.poolFilter === 'all' ? 'selected' : ''}>${isAudio ? `All sound-contrast word combos (${allCount})` : `All word combos (${allCount})`}</option>
             <option value="unmastered" ${qState.poolFilter === 'unmastered' ? 'selected' : ''}>Needs practice (${practiceCount})</option>
             <option value="spelling" ${qState.poolFilter === 'spelling' ? 'selected' : ''}>Spelling Traps only</option>
             <option value="pronunciation" ${qState.poolFilter === 'pronunciation' ? 'selected' : ''}>Sound &amp; Stress only</option>
@@ -2794,7 +2803,7 @@ function renderQuizView() {
         <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
           <button type="button" class="btn btn-primary" id="btn-quiz-again">Practice Again</button>
           <button type="button" class="btn btn-secondary" id="btn-quiz-setup">Change Settings</button>
-          <button type="button" class="btn btn-ghost" data-view="explore">Back to Cards</button>
+          <button type="button" class="btn btn-ghost" data-view="explore">Back to Word Combos</button>
         </div>
       </div>
     `;
@@ -3227,26 +3236,14 @@ function syncLoneSortControls() {
 }
 
 function syncAppModeUI({ focusTab = false } = {}) {
-  const isQuiz = state.view === 'quiz';
-  const isIdiomsView = state.view === 'idioms';
-  const activeTabMode = isQuiz ? state.quizDeck : state.appMode;
-  const isLone = !isIdiomsView && activeTabMode === 'lone';
-  const isIdioms = isIdiomsView || (isQuiz && state.quizDeck === 'idioms');
-
-  const tabsShell = document.getElementById('version-tabs-shell');
-  const tablist = document.getElementById('app-version-tablist');
-  const idiomsTab = document.getElementById('tab-idioms');
-  if (tabsShell) tabsShell.hidden = isIdiomsView;
-  if (idiomsTab) {
-    idiomsTab.hidden = !isQuiz;
-  }
-  if (tablist) tablist.classList.toggle('is-two-tabs', !isQuiz);
+  const isIdioms = state.appMode === 'idioms';
+  const isLone = state.appMode === 'lone';
 
   const tabs = Array.from(document.querySelectorAll('#app-version-tablist [role="tab"]'));
   let selectedTab = null;
 
   for (const tab of tabs) {
-    const selected = !tab.hidden && tab.dataset.appMode === activeTabMode;
+    const selected = tab.dataset.appMode === state.appMode;
     tab.setAttribute('aria-selected', String(selected));
     tab.tabIndex = selected ? 0 : -1;
     tab.toggleAttribute('focusgroupstart', selected);
@@ -3254,18 +3251,14 @@ function syncAppModeUI({ focusTab = false } = {}) {
   }
 
   const panel = document.getElementById('app-tabpanel');
-  if (panel) {
-    if (isIdiomsView) {
-      panel.setAttribute('aria-labelledby', 'nav-idioms');
-    } else if (selectedTab) {
-      panel.setAttribute('aria-labelledby', selectedTab.id);
-    }
+  if (panel && selectedTab) {
+    panel.setAttribute('aria-labelledby', selectedTab.id);
   }
 
-  // Toggle word-only vs. idiom-only filter chips, and reset stale filters across view switches
+  // Toggle word-only vs. idiom-only filter chips, and reset stale filters across tab switches
   const wordOnlyFilters = new Set(['spelling', 'pronunciation', 'homophone', 'rule-breaker', 'faux-ami']);
   const idiomOnlyFilters = new Set(['idiom-sports', 'idiom-us-culture', 'idiom-everyday']);
-  if ((isIdiomsView && wordOnlyFilters.has(state.filter)) || (!isIdiomsView && idiomOnlyFilters.has(state.filter))) {
+  if ((isIdioms && wordOnlyFilters.has(state.filter)) || (!isIdioms && idiomOnlyFilters.has(state.filter))) {
     state.filter = 'all';
     document.querySelectorAll('#filter-chips .chip').forEach((c) => {
       const active = c.dataset.filter === 'all';
@@ -3274,17 +3267,16 @@ function syncAppModeUI({ focusTab = false } = {}) {
     });
   }
   document.querySelectorAll('#filter-chips [data-word-only-filter]').forEach((chip) => {
-    chip.hidden = isIdiomsView;
+    chip.hidden = isIdioms;
   });
   document.querySelectorAll('#filter-chips [data-idiom-only-filter]').forEach((chip) => {
-    chip.hidden = !isIdiomsView;
+    chip.hidden = !isIdioms;
   });
 
   const heroTitle = document.getElementById('hero-title');
   const heroLead = document.getElementById('hero-lead');
   const masteryLabel = document.getElementById('mastery-label');
   const sortGroup = document.getElementById('lone-sort-group');
-  const practiceIdiomsBtn = document.getElementById('btn-practice-idioms');
   const searchInputEl = document.getElementById('search-input');
   const grid = document.getElementById('cards-grid');
 
@@ -3303,57 +3295,46 @@ function syncAppModeUI({ focusTab = false } = {}) {
         : 'Hand-crafted visual cues and spoken contrasts for English spellings, pronunciations, and French <em>faux amis</em>.';
   }
   if (masteryLabel) {
-    masteryLabel.textContent = isIdioms ? 'Mastered idioms' : isLone ? 'Mastered words' : 'Mastered combos';
+    masteryLabel.textContent = isIdioms ? 'Mastered idioms' : isLone ? 'Mastered words' : 'Mastered word combos';
   }
   if (sortGroup) {
-    sortGroup.hidden = isIdiomsView || !isLone;
-  }
-  if (practiceIdiomsBtn) {
-    practiceIdiomsBtn.hidden = !isIdiomsView;
+    sortGroup.hidden = !isLone;
   }
   if (searchInputEl) {
-    searchInputEl.placeholder = isIdiomsView
+    searchInputEl.placeholder = isIdioms
       ? 'Search idioms, meanings, French…'
       : 'Search words, French clues, sounds…';
   }
   if (grid) {
-    grid.classList.toggle('is-lone-grid', !isIdiomsView && isLone);
+    grid.classList.toggle('is-lone-grid', isLone);
   }
 
   syncLoneSortControls();
-  if (selectedTab && !isIdiomsView) {
+  if (selectedTab) {
     selectedTab.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     if (focusTab) selectedTab.focus();
   }
 }
 
-const modeScrollY = { lone: 0, pairs: 0 };
+const modeScrollY = { lone: 0, pairs: 0, idioms: 0 };
 
 function switchAppMode(mode, { focusTab = false, preserveScroll = false, focusQuickSwitch = false } = {}) {
   stopSpeaking();
-  if (state.view === 'quiz') {
-    const nextDeck = mode === 'pairs' || mode === 'idioms' ? mode : 'lone';
-    state.quizDeck = nextDeck;
-    if (nextDeck === 'lone' || nextDeck === 'pairs') {
-      state.appMode = nextDeck;
-      saveAppMode(nextDeck);
-    }
-    syncAppModeUI({ focusTab });
-    renderQuizView();
-    updateCountsAndProgress();
-    return;
-  }
-
   const prev = state.appMode;
-  const next = mode === 'pairs' ? 'pairs' : 'lone';
+  const next = mode === 'pairs' || mode === 'idioms' ? mode : 'lone';
   const changed = prev !== next;
   if (changed && state.view === 'explore') {
     modeScrollY[prev] = window.scrollY || 0;
   }
   state.appMode = next;
-  state.quizDeck = next;
   saveAppMode(next);
   syncAppModeUI({ focusTab });
+
+  if (state.view === 'quiz') {
+    renderQuizView();
+    updateCountsAndProgress();
+    return;
+  }
 
   renderExploreGrid();
   if (changed && preserveScroll) {
@@ -3371,13 +3352,9 @@ function switchAppMode(mode, { focusTab = false, preserveScroll = false, focusQu
   }
 }
 
-function switchView(view, { quizDeck = null } = {}) {
+function switchView(view) {
   stopSpeaking();
-  const prevView = state.view;
-  const nextView = view === 'quiz' || view === 'idioms' ? view : 'explore';
-  if (nextView === 'quiz') {
-    state.quizDeck = quizDeck || (prevView === 'idioms' ? 'idioms' : state.appMode);
-  }
+  const nextView = view === 'quiz' ? 'quiz' : 'explore';
   state.view = nextView;
   document.getElementById('view-explore').hidden = nextView === 'quiz';
   document.getElementById('view-quiz').hidden = nextView !== 'quiz';
@@ -3400,7 +3377,7 @@ function switchView(view, { quizDeck = null } = {}) {
   }
 }
 
-// Accessible keyboard navigation for the Examples / Combos / Idioms tablist (fallback for browsers without focusgroup)
+// Accessible keyboard navigation for the Gotchas / Word Combos / Idioms tablist (fallback for browsers without focusgroup)
 const versionTablist = document.getElementById('app-version-tablist');
 if (versionTablist) {
   versionTablist.addEventListener('keydown', (e) => {
@@ -3451,11 +3428,6 @@ document.addEventListener('click', (e) => {
   const viewTrigger = e.target.closest('[data-view]');
   if (viewTrigger) {
     switchView(viewTrigger.dataset.view);
-    return;
-  }
-
-  if (e.target.closest('#btn-practice-idioms')) {
-    switchView('quiz', { quizDeck: 'idioms' });
     return;
   }
 
@@ -3568,9 +3540,9 @@ document.addEventListener('click', (e) => {
         openIdiomDetailModal(id);
       }
       if (state.view === 'quiz') {
-        if (state.quizDeck === 'pairs' && state.quiz.phase === 'active') renderQuizView();
-        else if (state.quizDeck === 'lone' && state.loneQuiz.phase === 'active') renderQuizView();
-        else if (state.quizDeck === 'idioms' && state.idiomQuiz.phase === 'active') renderQuizView();
+        if (state.appMode === 'pairs' && state.quiz.phase === 'active') renderQuizView();
+        else if (state.appMode === 'lone' && state.loneQuiz.phase === 'active') renderQuizView();
+        else if (state.appMode === 'idioms' && state.idiomQuiz.phase === 'active') renderQuizView();
       }
     } else if (action === 'share-single-card' && (card || idiom)) {
       const target = card || idiom;
@@ -3934,7 +3906,7 @@ document.addEventListener('keydown', (e) => {
 
   if (typing || studioDialog.open || settingsDialog.open || shareImportDialog.open) return;
 
-  if (e.key === '/' && (state.view === 'explore' || state.view === 'idioms')) {
+  if (e.key === '/' && state.view === 'explore') {
     e.preventDefault();
     searchInput.focus();
   } else if ((e.key === 'n' || e.key === 'N') && !e.metaKey && !e.ctrlKey) {
