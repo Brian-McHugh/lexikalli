@@ -2919,7 +2919,7 @@ dialog.modal[open]:where(:not([data-closing])) {
 }
 
 @media (max-width: 767px) {
-  .view-section.has-alpha-index .cards-grid.is-lone-grid {
+  .view-section.has-alpha-index .cards-grid {
     padding-inline-end: calc(30px + env(safe-area-inset-right, 0px));
   }
 
@@ -2933,18 +2933,92 @@ dialog.modal[open]:where(:not([data-closing])) {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 1px;
+    gap: 2px;
     max-block-size: calc(100dvh - var(--header-h) - var(--mobile-bar-h) - 24px - env(safe-area-inset-bottom, 0px));
-    padding: 0.3rem 0.12rem;
+    padding: 0.25rem 0.12rem;
     border-radius: var(--radius-pill);
-    background: color-mix(in srgb, var(--surface) 86%, transparent);
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--border);
     box-shadow: 0 6px 22px -8px rgb(31 28 24 / 0.22);
-    touch-action: none;
     user-select: none;
     -webkit-user-select: none;
+  }
+
+  .alpha-index.is-switch-only {
+    padding: 0.2rem;
+  }
+
+  .alpha-index-switch {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    inline-size: 26px;
+    min-inline-size: 26px;
+    block-size: 26px;
+    min-block-size: 26px;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--cobalt) 22%, transparent);
+    border-radius: var(--radius-pill);
+    background: var(--cobalt-soft);
+    color: var(--cobalt);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.14s ease, color 0.14s ease, transform 0.14s ease, border-color 0.14s ease;
+  }
+
+  .alpha-index-switch::after {
+    content: '';
+    position: absolute;
+    inset: -6px -4px -2px -6px;
+    border-radius: var(--radius-pill);
+  }
+
+  .alpha-index.is-switch-only .alpha-index-switch {
+    inline-size: 28px;
+    min-inline-size: 28px;
+    block-size: 28px;
+    min-block-size: 28px;
+  }
+
+  .alpha-index.is-switch-only .alpha-index-switch::after {
+    inset: -8px;
+  }
+
+  .alpha-index-switch:active {
+    background: var(--cobalt);
+    border-color: var(--cobalt);
+    color: var(--cobalt-text);
+    transform: scale(0.93);
+  }
+
+  .alpha-index-switch:focus-visible {
+    outline: 2px solid var(--cobalt);
+    outline-offset: 2px;
+  }
+
+  .alpha-index-divider {
+    display: block;
+    flex: 0 0 auto;
+    inline-size: 16px;
+    block-size: 1px;
+    margin-block: 2px;
+    background: var(--border-strong);
+    opacity: 0.85;
+  }
+
+  .alpha-index-letters {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    flex: 1 1 auto;
+    min-block-size: 0;
+    touch-action: none;
     scroll-target-group: auto;
   }
 
@@ -2954,9 +3028,9 @@ dialog.modal[open]:where(:not([data-closing])) {
     justify-content: center;
     inline-size: 26px;
     min-inline-size: 24px;
-    min-block-size: 20px;
-    block-size: 25px;
-    flex: 0 1 25px;
+    min-block-size: 19px;
+    block-size: 24px;
+    flex: 0 1 24px;
     border-radius: var(--radius-pill);
     font-family: var(--font-sans);
     font-size: 0.68rem;
@@ -3009,6 +3083,7 @@ dialog.modal[open]:where(:not([data-closing])) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .alpha-index-switch,
   .alpha-index-link,
   .alpha-index-loupe {
     transition: none;

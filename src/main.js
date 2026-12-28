@@ -773,12 +773,14 @@ function syncAlphaIndexNav(letters) {
     alphaObserver = null;
   }
 
-  const show = state.appMode === 'lone' && state.view === 'explore' && letters.length > 1;
+  const show = state.view === 'explore';
+  const hasLetters = state.appMode === 'lone' && letters.length > 1;
   if (viewExplore) viewExplore.classList.toggle('has-alpha-index', show);
   if (!nav) return;
 
   if (!show) {
     nav.hidden = true;
+    nav.classList.remove('is-switch-only');
     nav.innerHTML = '';
     if (loupe) {
       loupe.classList.remove('is-visible');
@@ -787,13 +789,48 @@ function syncAlphaIndexNav(letters) {
     return;
   }
 
+  const targetMode = state.appMode === 'lone' ? 'pairs' : 'lone';
+  const switchLabel = targetMode === 'pairs' ? 'Switch to Combos' : 'Switch to Examples';
+  const switchBtnHtml = `
+    <button
+      type="button"
+      class="alpha-index-switch"
+      data-action="quick-switch-mode"
+      aria-label="${switchLabel}"
+      title="${switchLabel}"
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M17 3l4 4-4 4" />
+        <path d="M3 7h18" />
+        <path d="M7 21l-4-4 4-4" />
+        <path d="M21 17H3" />
+      </svg>
+    </button>
+  `;
+
+  if (!hasLetters) {
+    nav.setAttribute('aria-label', switchLabel);
+    nav.classList.add('is-switch-only');
+    nav.innerHTML = switchBtnHtml;
+    nav.hidden = false;
+    if (loupe) {
+      loupe.classList.remove('is-visible');
+      loupe.hidden = true;
+    }
+    return;
+  }
+
   const sortedLetters = [...letters].sort((a, b) => a.localeCompare(b, 'en'));
-  nav.innerHTML = sortedLetters
+  const linksHtml = sortedLetters
     .map(
       (letter) =>
         `<a href="#alpha-anchor-${letter}" class="alpha-index-link" data-alpha-letter="${letter}" aria-label="${letter} — jump to words">${letter}</a>`
     )
     .join('');
+
+  nav.setAttribute('aria-label', 'Switch tabs and jump to word by letter');
+  nav.classList.remove('is-switch-only');
+  nav.innerHTML = `${switchBtnHtml}<span class="alpha-index-divider" aria-hidden="true"></span><div class="alpha-index-letters">${linksHtml}</div>`;
   nav.hidden = false;
 
   const initialLetter = sortedLetters.includes(alphaActiveLetter) ? alphaActiveLetter : sortedLetters[0];
@@ -838,9 +875,10 @@ function syncAlphaIndexNav(letters) {
   let lastScrubLetter = null;
 
   const findLetterAtY = (clientY) => {
+    const lettersContainer = nav.querySelector('.alpha-index-letters');
     const links = Array.from(nav.querySelectorAll('.alpha-index-link'));
-    if (!links.length) return null;
-    const rect = nav.getBoundingClientRect();
+    if (!lettersContainer || !links.length) return null;
+    const rect = lettersContainer.getBoundingClientRect();
     const clampedY = Math.max(rect.top, Math.min(rect.bottom - 1, clientY));
     const ratio = (clampedY - rect.top) / Math.max(1, rect.height);
     const idx = Math.max(0, Math.min(links.length - 1, Math.floor(ratio * links.length)));
@@ -849,6 +887,9 @@ function syncAlphaIndexNav(letters) {
 
   nav.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target.closest('.alpha-index-switch')) return;
+    const lettersContainer = nav.querySelector('.alpha-index-letters');
+    if (!lettersContainer || !lettersContainer.contains(e.target)) return;
     const link = e.target.closest('.alpha-index-link');
     const letter = link?.dataset.alphaLetter || findLetterAtY(e.clientY);
     if (!letter) return;
@@ -2299,9 +2340,15 @@ function syncAppModeUI({ focusTab = false } = {}) {
   }
 }
 
-function switchAppMode(mode, { focusTab = false } = {}) {
+const modeScrollY = { lone: 0, pairs: 0 };
+
+function switchAppMode(mode, { focusTab = false, preserveScroll = false, focusQuickSwitch = false } = {}) {
+  const prev = state.appMode;
   const next = mode === 'lone' ? 'lone' : 'pairs';
-  const changed = state.appMode !== next;
+  const changed = prev !== next;
+  if (changed && state.view === 'explore') {
+    modeScrollY[prev] = window.scrollY || 0;
+  }
   stopSpeaking();
   state.appMode = next;
   saveAppMode(next);
@@ -2311,6 +2358,16 @@ function switchAppMode(mode, { focusTab = false } = {}) {
     renderQuizView();
   } else {
     renderExploreGrid();
+    if (changed && preserveScroll) {
+      const targetY = modeScrollY[next] || 0;
+      window.scrollTo({ top: targetY, behavior: 'auto' });
+      showToast(next === 'pairs' ? 'Switched to Combos' : 'Switched to Examples');
+    } else if (changed) {
+      modeScrollY[next] = 0;
+    }
+    if (focusQuickSwitch) {
+      document.querySelector('#alpha-index-nav .alpha-index-switch')?.focus({ preventScroll: true });
+    }
   }
   if (changed) {
     updateCountsAndProgress();
@@ -2417,6 +2474,11 @@ document.addEventListener('click', (e) => {
   const actionEl = e.target.closest('[data-action]');
   if (actionEl) {
     const { action, id, loneId } = actionEl.dataset;
+    if (action === 'quick-switch-mode') {
+      const nextMode = state.appMode === 'lone' ? 'pairs' : 'lone';
+      switchAppMode(nextMode, { preserveScroll: true, focusQuickSwitch: e.detail === 0 });
+      return;
+    }
     const all = getAllCards();
     const card = all.find((c) => c.id === id);
 
