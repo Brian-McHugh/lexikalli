@@ -1,6 +1,6 @@
 import './styles/main.css';
 import { CATEGORIES, STARTER_CARDS } from './data/starterCards.js';
-import { STARTER_IDIOMS } from './data/starterIdioms.js';
+import { IDIOM_THEMES, STARTER_IDIOMS } from './data/starterIdioms.js';
 import { renderCardVisual, renderIdiomVisual, renderLoneVisual } from './visuals/illustrations.js';
 import {
   buildShareUrl,
@@ -46,8 +46,18 @@ const REQUEST_CATEGORY = {
   accent: 'ink',
 };
 
+const DEFAULT_IDIOM_THEME = {
+  id: 'everyday',
+  label: 'Everyday Idiom',
+  shortLabel: 'Idiom',
+};
+
 function getCategoryMeta(categoryId) {
   return CATEGORIES[categoryId] || REQUEST_CATEGORY;
+}
+
+function getIdiomThemeMeta(themeId) {
+  return IDIOM_THEMES[themeId] || DEFAULT_IDIOM_THEME;
 }
 
 const state = {
@@ -210,11 +220,15 @@ function getFilteredIdioms() {
 
   return all.filter((idiom) => {
     const prog = getCardProgress(idiom.id);
+    if (state.filter === 'idiom-sports' && idiom.theme !== 'sports') return false;
+    if (state.filter === 'idiom-us-culture' && idiom.theme !== 'us-culture') return false;
+    if (state.filter === 'idiom-everyday' && idiom.theme !== 'everyday') return false;
     if (state.filter === 'starred' && !prog.starred) return false;
     if (state.filter === 'unmastered' && prog.mastered) return false;
     if (state.filter === 'custom' && idiom.isStarter) return false;
 
     if (!q) return true;
+    const themeMeta = idiom.theme ? getIdiomThemeMeta(idiom.theme) : null;
     const haystack = [
       idiom.expression,
       idiom.meaning,
@@ -226,6 +240,8 @@ function getFilteredIdioms() {
       idiom.frenchTrap,
       idiom.commonMistake?.wrong,
       idiom.commonMistake?.right,
+      themeMeta?.label,
+      themeMeta?.shortLabel,
     ]
       .filter(Boolean)
       .map(stripInlineHighlights)
@@ -501,10 +517,10 @@ function updateCountsAndProgress() {
   if (idiomsBadge) idiomsBadge.textContent = String(allIdioms.length);
 
   const items = isIdioms
-    ? allIdioms.map((i) => ({ id: i.id, category: 'idiom', isStarter: i.isStarter }))
+    ? allIdioms.map((i) => ({ id: i.id, category: 'idiom', theme: i.theme || '', isStarter: i.isStarter }))
     : isLone
-      ? allLone.map((e) => ({ id: e.loneId, category: e.card.category, isStarter: e.card.isStarter }))
-      : allPairs.map((c) => ({ id: c.id, category: c.category, isStarter: c.isStarter }));
+      ? allLone.map((e) => ({ id: e.loneId, category: e.card.category, theme: '', isStarter: e.card.isStarter }))
+      : allPairs.map((c) => ({ id: c.id, category: c.category, theme: '', isStarter: c.isStarter }));
 
   const total = items.length;
   const masteredCount = items.filter((item) => getCardProgress(item.id).mastered).length;
@@ -527,6 +543,9 @@ function updateCountsAndProgress() {
     homophone: items.filter((i) => i.category === 'homophone').length,
     'rule-breaker': items.filter((i) => i.category === 'rule-breaker').length,
     'faux-ami': items.filter((i) => i.category === 'faux-ami').length,
+    'idiom-sports': items.filter((i) => i.theme === 'sports').length,
+    'idiom-us-culture': items.filter((i) => i.theme === 'us-culture').length,
+    'idiom-everyday': items.filter((i) => i.theme === 'everyday').length,
     starred: items.filter((i) => getCardProgress(i.id).starred).length,
     unmastered: items.filter((i) => !getCardProgress(i.id).mastered).length,
     custom: items.filter((i) => !i.isStarter).length,
@@ -794,6 +813,7 @@ function renderLoneCardMarkup(entry, idx = 0, anchorLetter = null) {
 
 function renderIdiomCardMarkup(idiom, idx = 0) {
   const prog = getCardProgress(idiom.id);
+  const themeMeta = idiom.theme ? getIdiomThemeMeta(idiom.theme) : DEFAULT_IDIOM_THEME;
   const isSpeakingThis = state.speakingCardId === idiom.id && state.speakingSide === 'idiom';
   const hookCopy = idiom.hook || idiom.comment || '';
   const showSecondaryTag = !idiom.isStarter;
@@ -803,7 +823,7 @@ function renderIdiomCardMarkup(idiom, idx = 0) {
       <article class="lexi-card lexi-card-idiom ${prog.mastered ? 'is-mastered' : ''}" data-idiom-id="${escapeHtml(idiom.id)}">
         <div class="card-top-bar">
           <div class="card-top-meta">
-            <span class="cat-tag cat-idiom">Idiom</span>
+            <span class="cat-tag cat-idiom">${escapeHtml(themeMeta.shortLabel)}</span>
             ${showSecondaryTag ? `<span class="custom-tag">${idiom.isRequest ? 'Request' : 'Custom'}</span>` : ''}
           </div>
           <div class="card-top-actions">
@@ -1599,6 +1619,7 @@ function openIdiomDetailModal(idiomId) {
   state.activeDetailLoneId = null;
 
   const prog = getCardProgress(idiom.id);
+  const themeMeta = idiom.theme ? getIdiomThemeMeta(idiom.theme) : DEFAULT_IDIOM_THEME;
   const idx = visible.findIndex((item) => item.id === idiomId);
   const prevIdiom = idx > 0 ? visible[idx - 1] : null;
   const nextIdiom = idx >= 0 && idx < visible.length - 1 ? visible[idx + 1] : null;
@@ -1609,7 +1630,7 @@ function openIdiomDetailModal(idiomId) {
     <div class="modal-header">
       <div>
         <div class="card-top-meta" style="margin-bottom:0.35rem;">
-          <span class="cat-tag cat-idiom">Everyday Idiom</span>
+          <span class="cat-tag cat-idiom">${escapeHtml(themeMeta.label)}</span>
           ${showSecondaryTag ? `<span class="custom-tag">${idiom.isRequest ? 'Request' : 'Custom Idiom'}</span>` : ''}
         </div>
         <h1 id="detail-title" class="modal-title">${escapeHtml(idiom.expression)}</h1>
@@ -1723,7 +1744,7 @@ function openIdiomDetailModal(idiomId) {
         idiom.frenchTrap
           ? `
         <div class="french-trap-box">
-          <div class="french-trap-label">En français · French Match</div>
+          <div class="french-trap-label">Origin &amp; French Match · En français</div>
           <p>${renderInlineHighlights(idiom.frenchTrap)}</p>
         </div>
       `
@@ -2422,16 +2443,30 @@ function buildIdiomQuizQuestions() {
   let pool = all;
   if (poolFilter === 'unmastered') {
     pool = all.filter((i) => !getCardProgress(i.id).mastered);
+  } else if (poolFilter === 'sports' || poolFilter === 'us-culture' || poolFilter === 'everyday') {
+    pool = all.filter((i) => i.theme === poolFilter);
   }
   if (!pool.length) pool = all;
 
-  const shuffled = [...pool].sort(() => Math.random() - 0.5);
-  return shuffled.map((idiom) => {
-    const distractors = all
-      .filter((other) => other.id !== idiom.id)
-      .sort(() => Math.random() - 0.5)
-      .slice(0, 3);
-    const options = [idiom, ...distractors].sort(() => Math.random() - 0.5);
+  const shuffled = [...pool];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+
+  const batch = shuffled.slice(0, Math.min(8, shuffled.length));
+  return batch.map((idiom) => {
+    const others = all.filter((other) => other.id !== idiom.id);
+    for (let i = others.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [others[i], others[j]] = [others[j], others[i]];
+    }
+    const distractors = others.slice(0, 3);
+    const options = [idiom, ...distractors];
+    for (let i = options.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [options[i], options[j]] = [options[j], options[i]];
+    }
     return {
       idiom,
       type: mode,
@@ -2448,10 +2483,13 @@ function renderIdiomQuizView() {
   if (qState.phase === 'setup') {
     const allCount = eligible.length;
     const practiceCount = eligible.filter((i) => !getCardProgress(i.id).mastered).length;
+    const sportsCount = eligible.filter((i) => i.theme === 'sports').length;
+    const cultureCount = eligible.filter((i) => i.theme === 'us-culture').length;
+    const everydayCount = eligible.filter((i) => i.theme === 'everyday').length;
     container.innerHTML = `
       <div class="quiz-setup-card">
         <h1 class="quiz-title">Idioms Quick Practice</h1>
-        <p class="quiz-lead">Match everyday English idioms to real-life moments and meanings — all ${allCount} idioms in a quick round.</p>
+        <p class="quiz-lead">Match everyday and American-culture idioms to real-life moments and meanings — up to 8 idioms per round.</p>
 
         <div class="quiz-mode-grid" role="group" aria-label="Idiom practice style">
           <button type="button" class="quiz-mode-card ${qState.mode === 'situation' ? 'is-selected' : ''}" data-idiom-quiz-mode="situation">
@@ -2469,6 +2507,9 @@ function renderIdiomQuizView() {
           <select id="idiom-quiz-pool-select">
             <option value="all" ${qState.poolFilter === 'all' ? 'selected' : ''}>All Idioms (${allCount})</option>
             <option value="unmastered" ${qState.poolFilter === 'unmastered' ? 'selected' : ''}>Still Practicing (${practiceCount})</option>
+            <option value="sports" ${qState.poolFilter === 'sports' ? 'selected' : ''}>Sports Idioms (${sportsCount})</option>
+            <option value="us-culture" ${qState.poolFilter === 'us-culture' ? 'selected' : ''}>Law, History &amp; TV (${cultureCount})</option>
+            <option value="everyday" ${qState.poolFilter === 'everyday' ? 'selected' : ''}>Everyday Expressions (${everydayCount})</option>
           </select>
         </div>
 
@@ -2902,10 +2943,11 @@ function syncVoicePill() {
   const vs = state.voiceSettings;
   const geminiActive = vs.engine === 'gemini' && Boolean(vs.apiKey);
   const bundled = getBundledClipCount();
-  const totalStarterClips = STARTER_CARDS.reduce(
-    (sum, c) => sum + (c.left?.word ? 1 : 0) + (c.right?.word ? 1 : 0) + (c.third?.word ? 1 : 0),
-    0
-  );
+  const totalStarterClips =
+    STARTER_CARDS.reduce(
+      (sum, c) => sum + (c.left?.word ? 1 : 0) + (c.right?.word ? 1 : 0) + (c.third?.word ? 1 : 0),
+      0
+    ) + STARTER_IDIOMS.length;
   pill.classList.toggle('is-gemini', geminiActive || bundled > 0);
 
   if (geminiActive) {
@@ -3214,9 +3256,10 @@ function syncAppModeUI({ focusTab = false } = {}) {
     }
   }
 
-  // Hide word-only category filter chips when browsing Idioms, and reset stale word-only filters
+  // Toggle word-only vs. idiom-only filter chips, and reset stale filters across view switches
   const wordOnlyFilters = new Set(['spelling', 'pronunciation', 'homophone', 'rule-breaker', 'faux-ami']);
-  if (isIdiomsView && wordOnlyFilters.has(state.filter)) {
+  const idiomOnlyFilters = new Set(['idiom-sports', 'idiom-us-culture', 'idiom-everyday']);
+  if ((isIdiomsView && wordOnlyFilters.has(state.filter)) || (!isIdiomsView && idiomOnlyFilters.has(state.filter))) {
     state.filter = 'all';
     document.querySelectorAll('#filter-chips .chip').forEach((c) => {
       const active = c.dataset.filter === 'all';
@@ -3226,6 +3269,9 @@ function syncAppModeUI({ focusTab = false } = {}) {
   }
   document.querySelectorAll('#filter-chips [data-word-only-filter]').forEach((chip) => {
     chip.hidden = isIdiomsView;
+  });
+  document.querySelectorAll('#filter-chips [data-idiom-only-filter]').forEach((chip) => {
+    chip.hidden = !isIdiomsView;
   });
 
   const heroTitle = document.getElementById('hero-title');
@@ -3245,7 +3291,7 @@ function syncAppModeUI({ focusTab = false } = {}) {
   }
   if (heroLead) {
     heroLead.innerHTML = isIdioms
-      ? 'Everyday English idioms — see the literal picture, learn what people really mean, and match the French cousin.'
+      ? 'American sports, law, pop-culture, and everyday idioms — see the literal picture, what people really mean, and the French match.'
       : isLone
         ? 'Study one tricky English word at a time — its own cropped visual cue, pronunciation, and French clue.'
         : 'Hand-crafted visual cues and spoken contrasts for English spellings, pronunciations, and French <em>faux amis</em>.';
