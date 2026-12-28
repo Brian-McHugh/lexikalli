@@ -2049,7 +2049,7 @@ export const STARTER_CARDS = [
     illustration: 'silent-letter',
     photo: './images/cards/comfortable-vegetable.webp',
     isStarter: true,
-    earCheck: true,
+    excludeFromPractice: true,
     title: 'comfortable & vegetable',
     tagline: 'Swallowed middle vowels: 4 written syllables shrink to 3 natural beats!',
     visualRule: 'comf(or)table → 3 beats: KUMF-tər-bəl\nveg(e)table → 3 beats: VEJ-tə-bəl',
@@ -2094,11 +2094,6 @@ export const STARTER_CARDS = [
       hook: 'Market basket of crisp carrots and greens\nDrop the middle "e": ==VEJ==-tə-bəl (3 beats, not 4)',
       example: 'Sunday market day is my favorite time for fresh [vegetable]s.',
     },
-    quiz: {
-      sentence: 'Which 3-beat word drops its middle "e" to sound like "VEJ-tə-bəl"?',
-      answer: 'right',
-      hint: 'Basket of market produce — 3 crisp beats, not 4!',
-    },
   },
   {
     id: 'wednesday-chocolate',
@@ -2106,7 +2101,7 @@ export const STARTER_CARDS = [
     illustration: 'silent-letter',
     photo: './images/cards/wednesday-chocolate.webp',
     isStarter: true,
-    earCheck: true,
+    excludeFromPractice: true,
     title: 'Wednesday & chocolate',
     tagline: 'Two everyday words that secretly shrink down to just 2 beats!',
     visualRule: 'We(dn)esday → 2 beats: WENZ-day (silent D)\nchoc(o)late → 2 beats: CHOK-lət (silent middle O)',
@@ -2148,11 +2143,6 @@ export const STARTER_CARDS = [
       frenchEquiv: 'chocolat',
       hook: 'Glossy dark chocolate squares — skip the middle "o"\n2 crisp beats: ==CHOK==-lət (not French "cho-co-lat")',
       example: 'She always keeps a bar of dark [chocolate] in her bag.',
-    },
-    quiz: {
-      sentence: 'Which word completely silences its middle "d" to become "WENZ-day"?',
-      answer: 'left',
-      hint: 'Write WED-nes-day, say 2 beats: WENZ-day!',
     },
   },
   {
