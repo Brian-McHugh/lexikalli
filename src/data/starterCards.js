@@ -2049,6 +2049,7 @@ export const STARTER_CARDS = [
     illustration: 'silent-letter',
     photo: './images/cards/comfortable-vegetable.webp',
     isStarter: true,
+    soloOnly: true,
     excludeFromPractice: true,
     title: 'comfortable & vegetable',
     tagline: 'Swallowed middle vowels: 4 written syllables shrink to 3 natural beats!',
@@ -2076,6 +2077,12 @@ export const STARTER_CARDS = [
       frenchEquiv: 'confortable',
       hook: 'Plush sunlit armchair — too cozy to say 4 beats\nSwallow the middle: ==KUMF==-tər-bəl (3 beats)',
       example: 'This linen armchair is dangerously [comfortable] on rainy mornings.',
+      commonMistake: {
+        wrong: 'Saying all 4 beats: "com-for-ta-ble"',
+        right: 'Drop the middle vowel to 3 beats: ==KUMF-tər-bəl==',
+      },
+      frenchTrap:
+        'Looks just like 4-beat French "confortable", so it\'s tempting to pronounce every syllable. Native English speakers swallow the middle right out: ==KUMF-tər-bəl== (just 3 beats)!',
     },
     right: {
       word: 'vegetable',
@@ -2093,6 +2100,12 @@ export const STARTER_CARDS = [
       frenchEquiv: 'légume',
       hook: 'Market basket of crisp carrots and greens\nDrop the middle "e": ==VEJ==-tə-bəl (3 beats, not 4)',
       example: 'Sunday market day is my favorite time for fresh [vegetable]s.',
+      commonMistake: {
+        wrong: 'Saying all 4 beats: "ve-ge-ta-ble"',
+        right: 'Drop the middle "e" to 3 beats: ==VEJ-tə-bəl==',
+      },
+      frenchTrap:
+        'Looks like 4-beat French "végétal", so it\'s tempting to pronounce every letter. Native English speakers swallow the middle "e" completely: ==VEJ-tə-bəl== (just 3 beats, not 4)!',
     },
   },
   {

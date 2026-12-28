@@ -187,6 +187,10 @@ function getAllCards() {
   return [...pureCustom, ...starters];
 }
 
+function getAllComboCards() {
+  return getAllCards().filter((card) => !card.soloOnly);
+}
+
 function normalizeCustomIdiom(card) {
   const expr = card.expression || card.left?.word || card.title || 'New Idiom';
   return {
@@ -257,7 +261,7 @@ function getCardProgress(id) {
 }
 
 function getFilteredCards() {
-  const all = getAllCards();
+  const all = getAllComboCards();
   const q = state.search.trim().toLowerCase();
 
   return all.filter((card) => {
@@ -405,6 +409,7 @@ function getFilteredLoneEntries() {
     if (state.filter === 'custom' && card.isStarter) return false;
 
     if (!q) return true;
+    const mistake = side.commonMistake || card.commonMistake;
     const haystack = [
       side.word,
       side.phonetic,
@@ -415,8 +420,8 @@ function getFilteredLoneEntries() {
       side.photoCaption,
       side.partOfSpeech,
       card.comment,
-      card.commonMistake?.wrong,
-      card.commonMistake?.right,
+      mistake?.wrong,
+      mistake?.right,
       getCategoryMeta(card.category).label,
     ]
       .filter(Boolean)
@@ -503,7 +508,7 @@ window.addEventListener('storage', (e) => {
 // ============================================================================
 
 function updateCountsAndProgress() {
-  const allPairs = getAllCards();
+  const allPairs = getAllComboCards();
   const allLone = getAllLoneEntries();
   const allIdioms = getAllIdioms();
   const isIdioms = state.view === 'idioms' || (state.view === 'quiz' && state.quizDeck === 'idioms');
@@ -982,7 +987,7 @@ function getNextAppMode(mode) {
 function getAppModeLabel(mode) {
   if (mode === 'pairs') return 'Combos';
   if (mode === 'idioms') return 'Idioms';
-  return 'Examples';
+  return 'Gotchas';
 }
 
 function syncAlphaIndexNav(letters) {
@@ -1357,7 +1362,7 @@ function renderDetailSide(card, sideKey, side) {
 
 function openDetailModal(cardId) {
   const visible = getFilteredCards();
-  const all = getAllCards();
+  const all = getAllComboCards();
   const card = all.find((c) => c.id === cardId);
   if (!card) return;
 
@@ -1516,7 +1521,8 @@ function openLoneDetailModal(loneId) {
 
   const prog = getCardProgress(loneId);
   const cat = getCategoryMeta(card.category);
-  const hasPair = Boolean(card.right?.word);
+  const hasPair = Boolean(card.right?.word) && !card.soloOnly;
+  const frenchTrapCopy = side.frenchTrap || card.frenchTrap;
   const idx = visible.findIndex((e) => e.loneId === loneId);
   const prevEntry = idx > 0 ? visible[idx - 1] : null;
   const nextEntry = idx >= 0 && idx < visible.length - 1 ? visible[idx + 1] : null;
@@ -1560,14 +1566,14 @@ function openLoneDetailModal(loneId) {
         </div>
       </div>
 
-      ${renderCommonMistakeBox(card)}
+      ${renderCommonMistakeBox(side.commonMistake ? side : card)}
 
       ${
-        card.frenchTrap
+        frenchTrapCopy
           ? `
         <div class="french-trap-box">
           <div class="french-trap-label">Piège en français · French Watch-Out</div>
-          <p>${renderInlineHighlights(card.frenchTrap)}</p>
+          <p>${renderInlineHighlights(frenchTrapCopy)}</p>
         </div>
       `
           : ''
@@ -2004,13 +2010,13 @@ function renderQuizChoiceContent(card, sideKey, qType, isAnswered) {
 }
 
 function isEarCheckCard(card) {
-  if (!card?.right?.word || card.excludeFromPractice || isHomophoneCard(card)) return false;
+  if (!card?.right?.word || card.soloOnly || card.excludeFromPractice || isHomophoneCard(card)) return false;
   if (card.earCheck) return true;
   return !card.isStarter;
 }
 
 function buildQuizQuestions() {
-  const all = getAllCards().filter((c) => {
+  const all = getAllComboCards().filter((c) => {
     if (!c.right?.word || c.excludeFromPractice) return false;
     if (c.isRequest && !c.quiz) {
       return state.quiz.mode === 'audio' && !isHeteronymCard(c);
@@ -2181,7 +2187,7 @@ function renderLoneQuizView() {
         <div class="field" style="margin-bottom:1.25rem;">
           <label for="lone-quiz-pool-select">${isEar ? 'Sound-contrast pairs to include' : 'Words to include'}</label>
           <select id="lone-quiz-pool-select">
-            <option value="all" ${qState.poolFilter === 'all' ? 'selected' : ''}>${isEar ? `All sound-contrast pairs (${allCount})` : `All examples (${allCount})`}</option>
+            <option value="all" ${qState.poolFilter === 'all' ? 'selected' : ''}>${isEar ? `All sound-contrast pairs (${allCount})` : `All gotchas (${allCount})`}</option>
             <option value="unmastered" ${qState.poolFilter === 'unmastered' ? 'selected' : ''}>Needs practice (${practiceCount})</option>
             <option value="spelling" ${qState.poolFilter === 'spelling' ? 'selected' : ''}>Spelling Traps only</option>
             <option value="pronunciation" ${qState.poolFilter === 'pronunciation' ? 'selected' : ''}>Sound &amp; Stress only</option>
@@ -2241,7 +2247,7 @@ function renderLoneQuizView() {
         <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
           <button type="button" class="btn btn-primary" id="btn-lone-quiz-again">Practice Again</button>
           <button type="button" class="btn btn-secondary" id="btn-lone-quiz-setup">Change Settings</button>
-          <button type="button" class="btn btn-ghost" data-view="explore">Back to Examples</button>
+          <button type="button" class="btn btn-ghost" data-view="explore">Back to Gotchas</button>
         </div>
       </div>
     `;
@@ -2702,7 +2708,7 @@ function renderQuizView() {
     if (isAudio && qState.poolFilter === 'homophone') {
       qState.poolFilter = 'all';
     }
-    const eligible = getAllCards().filter((c) => {
+    const eligible = getAllComboCards().filter((c) => {
       if (!c.right?.word || c.excludeFromPractice) return false;
       if (isAudio) return isEarCheckCard(c);
       if (c.isRequest && !c.quiz) {
